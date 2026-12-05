@@ -72,6 +72,7 @@ Future<void> restoreBackup(AppDatabase db, Backup backup) =>
         b.insertAll(db.bills, backup.bills);
         b.insertAll(db.billMembers, backup.members);
       });
+      await db.linkSplitExpenses();
     });
 
 // quoted, and a leading ' stops spreadsheets running the text as a formula

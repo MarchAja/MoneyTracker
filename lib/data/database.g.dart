@@ -1942,8 +1942,38 @@ class Bills extends Table with TableInfo<Bills, Bill> {
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL CHECK (date IS strftime(\'%Y-%m-%d\', date))',
   );
+  static const VerificationMeta _entryIdMeta = const VerificationMeta(
+    'entryId',
+  );
+  late final GeneratedColumn<int> entryId = GeneratedColumn<int>(
+    'entry_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  late final GeneratedColumn<int> categoryId = GeneratedColumn<int>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, kind, title, amount, date];
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    title,
+    amount,
+    date,
+    entryId,
+    categoryId,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1991,6 +2021,18 @@ class Bills extends Table with TableInfo<Bills, Bill> {
     } else if (isInserting) {
       context.missing(_dateMeta);
     }
+    if (data.containsKey('entry_id')) {
+      context.handle(
+        _entryIdMeta,
+        entryId.isAcceptableOrUnknown(data['entry_id']!, _entryIdMeta),
+      );
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
     return context;
   }
 
@@ -2020,6 +2062,14 @@ class Bills extends Table with TableInfo<Bills, Bill> {
         DriftSqlType.string,
         data['${effectivePrefix}date'],
       )!,
+      entryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}entry_id'],
+      ),
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}category_id'],
+      ),
     );
   }
 
@@ -2038,12 +2088,19 @@ class Bill extends DataClass implements Insertable<Bill> {
   final String title;
   final int amount;
   final String date;
+
+  /// split bills: the expense holding your own share, kept in step with the
+  /// members. No foreign key, so deleting and undoing the expense keeps the link.
+  final int? entryId;
+  final int? categoryId;
   const Bill({
     required this.id,
     required this.kind,
     required this.title,
     required this.amount,
     required this.date,
+    this.entryId,
+    this.categoryId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2053,6 +2110,12 @@ class Bill extends DataClass implements Insertable<Bill> {
     map['title'] = Variable<String>(title);
     map['amount'] = Variable<int>(amount);
     map['date'] = Variable<String>(date);
+    if (!nullToAbsent || entryId != null) {
+      map['entry_id'] = Variable<int>(entryId);
+    }
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<int>(categoryId);
+    }
     return map;
   }
 
@@ -2063,6 +2126,12 @@ class Bill extends DataClass implements Insertable<Bill> {
       title: Value(title),
       amount: Value(amount),
       date: Value(date),
+      entryId: entryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(entryId),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
     );
   }
 
@@ -2077,6 +2146,8 @@ class Bill extends DataClass implements Insertable<Bill> {
       title: serializer.fromJson<String>(json['title']),
       amount: serializer.fromJson<int>(json['amount']),
       date: serializer.fromJson<String>(json['date']),
+      entryId: serializer.fromJson<int?>(json['entry_id']),
+      categoryId: serializer.fromJson<int?>(json['category_id']),
     );
   }
   @override
@@ -2088,6 +2159,8 @@ class Bill extends DataClass implements Insertable<Bill> {
       'title': serializer.toJson<String>(title),
       'amount': serializer.toJson<int>(amount),
       'date': serializer.toJson<String>(date),
+      'entry_id': serializer.toJson<int?>(entryId),
+      'category_id': serializer.toJson<int?>(categoryId),
     };
   }
 
@@ -2097,12 +2170,16 @@ class Bill extends DataClass implements Insertable<Bill> {
     String? title,
     int? amount,
     String? date,
+    Value<int?> entryId = const Value.absent(),
+    Value<int?> categoryId = const Value.absent(),
   }) => Bill(
     id: id ?? this.id,
     kind: kind ?? this.kind,
     title: title ?? this.title,
     amount: amount ?? this.amount,
     date: date ?? this.date,
+    entryId: entryId.present ? entryId.value : this.entryId,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
   );
   Bill copyWithCompanion(BillsCompanion data) {
     return Bill(
@@ -2111,6 +2188,10 @@ class Bill extends DataClass implements Insertable<Bill> {
       title: data.title.present ? data.title.value : this.title,
       amount: data.amount.present ? data.amount.value : this.amount,
       date: data.date.present ? data.date.value : this.date,
+      entryId: data.entryId.present ? data.entryId.value : this.entryId,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
     );
   }
 
@@ -2121,13 +2202,16 @@ class Bill extends DataClass implements Insertable<Bill> {
           ..write('kind: $kind, ')
           ..write('title: $title, ')
           ..write('amount: $amount, ')
-          ..write('date: $date')
+          ..write('date: $date, ')
+          ..write('entryId: $entryId, ')
+          ..write('categoryId: $categoryId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, kind, title, amount, date);
+  int get hashCode =>
+      Object.hash(id, kind, title, amount, date, entryId, categoryId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2136,7 +2220,9 @@ class Bill extends DataClass implements Insertable<Bill> {
           other.kind == this.kind &&
           other.title == this.title &&
           other.amount == this.amount &&
-          other.date == this.date);
+          other.date == this.date &&
+          other.entryId == this.entryId &&
+          other.categoryId == this.categoryId);
 }
 
 class BillsCompanion extends UpdateCompanion<Bill> {
@@ -2145,12 +2231,16 @@ class BillsCompanion extends UpdateCompanion<Bill> {
   final Value<String> title;
   final Value<int> amount;
   final Value<String> date;
+  final Value<int?> entryId;
+  final Value<int?> categoryId;
   const BillsCompanion({
     this.id = const Value.absent(),
     this.kind = const Value.absent(),
     this.title = const Value.absent(),
     this.amount = const Value.absent(),
     this.date = const Value.absent(),
+    this.entryId = const Value.absent(),
+    this.categoryId = const Value.absent(),
   });
   BillsCompanion.insert({
     this.id = const Value.absent(),
@@ -2158,6 +2248,8 @@ class BillsCompanion extends UpdateCompanion<Bill> {
     required String title,
     required int amount,
     required String date,
+    this.entryId = const Value.absent(),
+    this.categoryId = const Value.absent(),
   }) : kind = Value(kind),
        title = Value(title),
        amount = Value(amount),
@@ -2168,6 +2260,8 @@ class BillsCompanion extends UpdateCompanion<Bill> {
     Expression<String>? title,
     Expression<int>? amount,
     Expression<String>? date,
+    Expression<int>? entryId,
+    Expression<int>? categoryId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2175,6 +2269,8 @@ class BillsCompanion extends UpdateCompanion<Bill> {
       if (title != null) 'title': title,
       if (amount != null) 'amount': amount,
       if (date != null) 'date': date,
+      if (entryId != null) 'entry_id': entryId,
+      if (categoryId != null) 'category_id': categoryId,
     });
   }
 
@@ -2184,6 +2280,8 @@ class BillsCompanion extends UpdateCompanion<Bill> {
     Value<String>? title,
     Value<int>? amount,
     Value<String>? date,
+    Value<int?>? entryId,
+    Value<int?>? categoryId,
   }) {
     return BillsCompanion(
       id: id ?? this.id,
@@ -2191,6 +2289,8 @@ class BillsCompanion extends UpdateCompanion<Bill> {
       title: title ?? this.title,
       amount: amount ?? this.amount,
       date: date ?? this.date,
+      entryId: entryId ?? this.entryId,
+      categoryId: categoryId ?? this.categoryId,
     );
   }
 
@@ -2212,6 +2312,12 @@ class BillsCompanion extends UpdateCompanion<Bill> {
     if (date.present) {
       map['date'] = Variable<String>(date.value);
     }
+    if (entryId.present) {
+      map['entry_id'] = Variable<int>(entryId.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<int>(categoryId.value);
+    }
     return map;
   }
 
@@ -2222,7 +2328,9 @@ class BillsCompanion extends UpdateCompanion<Bill> {
           ..write('kind: $kind, ')
           ..write('title: $title, ')
           ..write('amount: $amount, ')
-          ..write('date: $date')
+          ..write('date: $date, ')
+          ..write('entryId: $entryId, ')
+          ..write('categoryId: $categoryId')
           ..write(')'))
         .toString();
   }
@@ -2652,6 +2760,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         title: row.read<String>('title'),
         amount: row.read<int>('amount'),
         date: row.read<String>('date'),
+        entryId: row.readNullable<int>('entry_id'),
+        categoryId: row.readNullable<int>('category_id'),
         collected: row.read<int>('collected'),
         unpaid: row.read<int>('unpaid'),
       ),
@@ -3877,6 +3987,8 @@ typedef $BillsCreateCompanionBuilder = BillsCompanion Function({
   required String title,
   required int amount,
   required String date,
+  Value<int?> entryId,
+  Value<int?> categoryId,
 });
 typedef $BillsUpdateCompanionBuilder = BillsCompanion Function({
   Value<int> id,
@@ -3884,6 +3996,8 @@ typedef $BillsUpdateCompanionBuilder = BillsCompanion Function({
   Value<String> title,
   Value<int> amount,
   Value<String> date,
+  Value<int?> entryId,
+  Value<int?> categoryId,
 });
 
 final class $BillsReferences
@@ -3940,6 +4054,16 @@ class $BillsFilterComposer extends Composer<_$AppDatabase, Bills> {
 
   ColumnFilters<String> get date => $composableBuilder(
     column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get entryId => $composableBuilder(
+    column: $table.entryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get categoryId => $composableBuilder(
+    column: $table.categoryId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4001,6 +4125,16 @@ class $BillsOrderingComposer extends Composer<_$AppDatabase, Bills> {
     column: $table.date,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get entryId => $composableBuilder(
+    column: $table.entryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $BillsAnnotationComposer extends Composer<_$AppDatabase, Bills> {
@@ -4025,6 +4159,14 @@ class $BillsAnnotationComposer extends Composer<_$AppDatabase, Bills> {
 
   GeneratedColumn<String> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<int> get entryId =>
+      $composableBuilder(column: $table.entryId, builder: (column) => column);
+
+  GeneratedColumn<int> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
 
   Expression<T> billMembersRefs<T extends Object>(
     Expression<T> Function($BillMembersAnnotationComposer a) f,
@@ -4085,12 +4227,16 @@ class $BillsTableManager
                 Value<String> title = const Value.absent(),
                 Value<int> amount = const Value.absent(),
                 Value<String> date = const Value.absent(),
+                Value<int?> entryId = const Value.absent(),
+                Value<int?> categoryId = const Value.absent(),
               }) => BillsCompanion(
                 id: id,
                 kind: kind,
                 title: title,
                 amount: amount,
                 date: date,
+                entryId: entryId,
+                categoryId: categoryId,
               ),
           createCompanionCallback:
               ({
@@ -4099,12 +4245,16 @@ class $BillsTableManager
                 required String title,
                 required int amount,
                 required String date,
+                Value<int?> entryId = const Value.absent(),
+                Value<int?> categoryId = const Value.absent(),
               }) => BillsCompanion.insert(
                 id: id,
                 kind: kind,
                 title: title,
                 amount: amount,
                 date: date,
+                entryId: entryId,
+                categoryId: categoryId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -4524,6 +4674,8 @@ class BillListResult {
   final String title;
   final int amount;
   final String date;
+  final int? entryId;
+  final int? categoryId;
   final int collected;
   final int unpaid;
   BillListResult({
@@ -4532,6 +4684,8 @@ class BillListResult {
     required this.title,
     required this.amount,
     required this.date,
+    this.entryId,
+    this.categoryId,
     required this.collected,
     required this.unpaid,
   });

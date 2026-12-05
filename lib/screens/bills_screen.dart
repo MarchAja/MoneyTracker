@@ -97,7 +97,9 @@ class _BillsScreenState extends State<BillsScreen> {
                     title: Text(b.title),
                     subtitle: Text(
                       b.kind == 'split'
-                          ? b.unpaid == 0
+                          ? b.unpaid == 0 && b.collected == 0
+                                ? 'Split bill · belum ada teman'
+                                : b.unpaid == 0
                                 ? 'Split bill · lunas'
                                 : 'Split bill · belum dibayar '
                                       '${formatRupiah(b.unpaid)}'
@@ -115,6 +117,8 @@ class _BillsScreenState extends State<BillsScreen> {
                           title: b.title,
                           amount: b.amount,
                           date: b.date,
+                          entryId: b.entryId,
+                          categoryId: b.categoryId,
                         ),
                       ),
                     ),
@@ -141,6 +145,109 @@ class BillScreen extends StatefulWidget {
 
 class _BillScreenState extends State<BillScreen> {
   late final _members = widget.db.membersOf(widget.bill.id).watch();
+
+  /// Members can join one by one, each with their own amount.
+  Future<void> _addMember() async {
+    final split = widget.bill.kind == 'split';
+    final left = split ? await widget.db.myShare(widget.bill) : 0;
+    if (!mounted) return;
+    final name = TextEditingController();
+    final amount = TextEditingController();
+    // a pool member is usually added on paying in; a friend still owes you
+    var paid = !split;
+    String? error;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialog) => AlertDialog(
+          title: Text(split ? 'Tambah teman' : 'Tambah peserta'),
+          scrollable: true,
+          content: Column(
+            children: [
+              TextField(
+                controller: name,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(labelText: 'Nama'),
+              ),
+              AmountField(controller: amount, label: 'Nominal'),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(split ? 'Sudah bayar' : 'Sudah setor'),
+                value: paid,
+                onChanged: (on) => setDialog(() => paid = on),
+              ),
+              if (error != null) Text(error!, style: _red),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Batal'),
+            ),
+            TextButton(
+              onPressed: () async {
+                if (name.text.trim().isEmpty || _read(amount) == 0) {
+                  return setDialog(() => error = 'Isi nama dan nominal');
+                }
+                if (split && _read(amount) > left) {
+                  return setDialog(
+                    () => error = 'Melebihi bagianmu (${formatRupiah(left)})',
+                  );
+                }
+                Navigator.pop(context);
+                await widget.db.changeMembers(
+                  widget.bill.id,
+                  () => widget.db
+                      .into(widget.db.billMembers)
+                      .insert(
+                        BillMembersCompanion.insert(
+                          billId: widget.bill.id,
+                          name: name.text.trim(),
+                          amount: _read(amount),
+                          paid: Value(paid),
+                        ),
+                      ),
+                );
+              },
+              child: const Text('Tambah'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _removeMember(Member member) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Hapus ${member.name}?'),
+        content: Text(
+          widget.bill.kind == 'split'
+              ? '${formatRupiah(member.amount)} kembali menjadi bagianmu.'
+              : 'Setoran ${formatRupiah(member.amount)} ikut dihapus.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await widget.db.changeMembers(
+      widget.bill.id,
+      () => (widget.db.delete(
+        widget.db.billMembers,
+      )..where((m) => m.id.equals(member.id))).go(),
+    );
+  }
 
   Future<void> _delete() async {
     final split = widget.bill.kind == 'split';
@@ -217,6 +324,11 @@ class _BillScreenState extends State<BillScreen> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
+                    if (bill.kind == 'split')
+                      Text(
+                        'Bagianmu ${formatRupiah(bill.amount - owed)}',
+                        style: const TextStyle(color: muted),
+                      ),
                     const SizedBox(height: 10),
                     LinearProgressIndicator(
                       value: goal == 0 ? 0 : (paid / goal).clamp(0, 1),
@@ -233,11 +345,23 @@ class _BillScreenState extends State<BillScreen> {
               AppCard(
                 child: Column(
                   children: [
+                    if (members.isEmpty)
+                      Text(
+                        bill.kind == 'split'
+                            ? 'Belum ada teman'
+                            : 'Belum ada peserta',
+                        style: const TextStyle(color: muted),
+                      ),
                     for (final m in members)
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(m.name),
                         subtitle: Text(formatRupiah(m.amount)),
+                        secondary: IconButton(
+                          tooltip: 'Hapus ${m.name}',
+                          icon: const Icon(Icons.close, color: muted),
+                          onPressed: () => _removeMember(m),
+                        ),
                         value: m.paid,
                         onChanged: (on) =>
                             (db.update(db.billMembers)
@@ -245,6 +369,14 @@ class _BillScreenState extends State<BillScreen> {
                                 .write(BillMembersCompanion(paid: Value(on))),
                       ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              FilledButton(
+                style: primaryStyle,
+                onPressed: _addMember,
+                child: Text(
+                  bill.kind == 'split' ? '+ Tambah teman' : '+ Tambah peserta',
                 ),
               ),
             ],
@@ -310,15 +442,20 @@ class _BillFormScreenState extends State<BillFormScreen> {
     final total = _read(_total);
     final title = _title.text.trim();
     final mine = total - _others;
+    // people can be added later: untouched rows are left out
+    final people = [
+      for (final p in _people)
+        if (p.$1.text.trim().isNotEmpty || _read(p.$2) > 0) p,
+    ];
     final error = title.isEmpty
         ? 'Isi nama acara'
         : total == 0
         ? 'Isi total'
-        : _people.any((p) => p.$1.text.trim().isEmpty || _read(p.$2) == 0)
+        : people.any((p) => p.$1.text.trim().isEmpty || _read(p.$2) == 0)
         ? 'Isi nama dan nominal setiap orang'
         : _split && mine < 0
         ? 'Bagian teman melebihi total tagihan'
-        : _split && mine > 0 && _categoryId == null
+        : _split && _categoryId == null
         ? 'Pilih kategori untuk bagianmu'
         : null;
     if (error != null) return setState(() => _error = error);
@@ -336,7 +473,7 @@ class _BillFormScreenState extends State<BillFormScreen> {
               date: date,
             ),
           );
-      for (final p in _people) {
+      for (final p in people) {
         await db
             .into(db.billMembers)
             .insert(
@@ -349,18 +486,16 @@ class _BillFormScreenState extends State<BillFormScreen> {
       }
       // only your own share is your spending
       if (_split && mine > 0) {
-        await db
-            .into(db.transactions)
-            .insert(
-              TransactionsCompanion.insert(
-                type: 'expense',
-                amount: mine,
-                walletId: await db.walletId(),
-                categoryId: Value(_categoryId),
-                date: date,
-                note: Value(title),
-              ),
-            );
+        await db.addShare(
+          Bill(id: id, kind: _kind, title: title, amount: total, date: date),
+          mine,
+          _categoryId!,
+        );
+      } else if (_split) {
+        // kept for the day a friend is removed again
+        await (db.update(db.bills)..where((b) => b.id.equals(id))).write(
+          BillsCompanion(categoryId: Value(_categoryId)),
+        );
       }
     });
     if (mounted) Navigator.of(context).pop();
@@ -399,7 +534,9 @@ class _BillFormScreenState extends State<BillFormScreen> {
             onChanged: (_) => setState(() {}),
           ),
           SectionTitle(
-            _split ? 'Teman yang ikut (selain kamu)' : 'Peserta patungan',
+            _split
+                ? 'Teman (selain kamu, boleh dikosongkan)'
+                : 'Peserta (boleh dikosongkan)',
           ),
           for (final (i, p) in _people.indexed)
             Row(

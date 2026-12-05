@@ -1,5 +1,10 @@
 # Catatan perubahan
 
+## 1.2.1 (2026-12-05)
+
+- Split bill dan patungan bisa dibuat tanpa peserta; peserta ditambahkan belakangan dengan nominal masing-masing, dan bisa dihapus.
+- Pengeluaran bagianmu pada split bill ikut berubah saat teman ditambah atau dihapus.
+
 ## 1.2.0 (2026-12-05)
 
 - Tarik layar ke bawah untuk memuat ulang, termasuk notifikasi yang baru masuk.

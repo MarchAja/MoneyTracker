@@ -62,7 +62,11 @@ CREATE TABLE bills (
   kind TEXT NOT NULL CHECK (kind IN ('split', 'pool')),
   title TEXT NOT NULL CHECK (length(trim(title)) > 0),
   amount INTEGER NOT NULL CHECK (typeof(amount) = 'integer' AND amount BETWEEN 1 AND 999999999999),
-  date TEXT NOT NULL CHECK (date IS strftime('%Y-%m-%d', date))
+  date TEXT NOT NULL CHECK (date IS strftime('%Y-%m-%d', date)),
+  -- split bills: the expense holding your own share, kept in step with the
+  -- members. No foreign key, so deleting and undoing the expense keeps the link.
+  entry_id INTEGER,
+  category_id INTEGER
 ) AS Bill;
 
 CREATE TABLE bill_members (
