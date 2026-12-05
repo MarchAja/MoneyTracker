@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../capture/capture.dart';
-import '../data/database.dart';
 import '../theme.dart';
 
 // Only used to put likely apps first; the user decides what is read.
@@ -12,9 +11,7 @@ final _likely = RegExp(
 );
 
 class CaptureAppsScreen extends StatefulWidget {
-  const CaptureAppsScreen({super.key, required this.db});
-
-  final AppDatabase db;
+  const CaptureAppsScreen({super.key});
 
   @override
   State<CaptureAppsScreen> createState() => _CaptureAppsScreenState();
@@ -22,7 +19,6 @@ class CaptureAppsScreen extends StatefulWidget {
 
 class _CaptureAppsScreenState extends State<CaptureAppsScreen> {
   List<({String package, String label})>? _apps;
-  List<Wallet> _wallets = [];
   Map<String, int> _selected = {};
   var _all = false;
 
@@ -33,9 +29,6 @@ class _CaptureAppsScreenState extends State<CaptureAppsScreen> {
   }
 
   Future<void> _load() async {
-    final wallets = await (widget.db.select(
-      widget.db.wallets,
-    )..where((w) => w.archived.equals(false))).get();
     final status = await captureStatus();
     final apps = [
       ...await installedApps(),
@@ -45,18 +38,17 @@ class _CaptureAppsScreenState extends State<CaptureAppsScreen> {
     ]..sort((a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()));
     if (!mounted) return;
     setState(() {
-      _wallets = wallets;
       _apps = apps;
       _selected = {...status.apps};
     });
   }
 
-  void _set(String package, int? wallet) {
+  void _set(String package, bool on) {
     setState(() {
-      if (wallet == null) {
-        _selected.remove(package);
+      if (on) {
+        _selected[package] = 0;
       } else {
-        _selected[package] = wallet;
+        _selected.remove(package);
       }
     });
     setCaptureApps(_selected);
@@ -81,35 +73,13 @@ class _CaptureAppsScreenState extends State<CaptureAppsScreen> {
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               children: [
-                for (final a in shown) ...[
+                for (final a in shown)
                   SwitchListTile(
                     title: Text(a.label),
                     subtitle: Text(a.package),
                     value: _selected.containsKey(a.package),
-                    onChanged: _wallets.isEmpty
-                        ? null
-                        : (on) =>
-                              _set(a.package, on ? _wallets.first.id : null),
+                    onChanged: (on) => _set(a.package, on),
                   ),
-                  if (_selected[a.package] case final selected?)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: DropdownButtonFormField(
-                        key: ValueKey('${a.package}-$selected'),
-                        initialValue: _wallets.any((w) => w.id == selected)
-                            ? selected
-                            : null,
-                        decoration: const InputDecoration(
-                          labelText: 'Masuk ke dompet',
-                        ),
-                        items: [
-                          for (final w in _wallets)
-                            DropdownMenuItem(value: w.id, child: Text(w.name)),
-                        ],
-                        onChanged: (id) => _set(a.package, id),
-                      ),
-                    ),
-                ],
                 if (!_all)
                   TextButton(
                     onPressed: () => setState(() => _all = true),

@@ -1,3 +1,5 @@
+import 'package:animations/animations.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../capture/capture.dart';
@@ -5,15 +7,14 @@ import '../data/database.dart';
 import '../theme.dart';
 import '../util/device.dart';
 import '../util/rupiah.dart';
-import '../widgets/entry_tile.dart';
+import '../widgets/entry_row.dart';
+import '../widgets/motion.dart';
 import 'drafts_screen.dart';
-import 'first_wallet_screen.dart';
 import 'history_screen.dart';
-import 'record_screen.dart';
 import 'settings_screen.dart';
 import 'summary_screen.dart';
 
-/// First-wallet setup, then the tabs.
+/// The four tabs.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.db});
 
@@ -42,112 +43,146 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) importNotifications(widget.db);
   }
 
-  late final _wallets = widget.db.walletBalances().watch();
   var _tab = 0;
 
   @override
-  Widget build(BuildContext context) => StreamBuilder(
-    stream: _wallets,
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        return Scaffold(
-          body: Center(child: Text('Gagal membuka data: ${snapshot.error}')),
-        );
-      }
-      final wallets = snapshot.data;
-      if (wallets == null) {
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
-      }
-      if (wallets.isEmpty) return FirstWalletScreen(db: widget.db);
-      return Scaffold(
-        body: SafeArea(
-          child: IndexedStack(
-            index: _tab,
-            children: [
-              _Dashboard(db: widget.db, wallets: wallets),
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      // one swiped row at a time
+      child: SlidableAutoCloseBehavior(
+        child: IndexedStack(
+          index: _tab,
+          children: [
+            for (final (i, screen) in [
+              _Dashboard(db: widget.db),
               HistoryScreen(db: widget.db),
               SummaryScreen(db: widget.db),
               SettingsScreen(db: widget.db),
-            ],
-          ),
-        ),
-        floatingActionButton: _tab >= 2
-            ? null
-            : FloatingActionButton.extended(
-                onPressed: () => openRecord(context, widget.db),
-                label: const Text('+ Catat'),
+            ].indexed)
+              Entrance(
+                active: _tab == i,
+                child: _FadeThrough(child: screen),
               ),
-        bottomNavigationBar: NavigationBar(
+          ],
+        ),
+      ),
+    ),
+    floatingActionButton: _tab >= 2 ? null : RecordButton(db: widget.db),
+    bottomNavigationBar: DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x73000000),
+            blurRadius: 24,
+            offset: Offset(0, -8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        child: NavigationBar(
           selectedIndex: _tab,
           onDestinationSelected: (i) => setState(() => _tab = i),
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home, color: accent),
               label: 'Beranda',
             ),
             NavigationDestination(
               icon: Icon(Icons.format_list_bulleted),
+              selectedIcon: Icon(Icons.view_list, color: accent),
               label: 'Riwayat',
             ),
             NavigationDestination(
               icon: Icon(Icons.donut_large_outlined),
+              selectedIcon: Icon(Icons.donut_large, color: accent),
               label: 'Ringkasan',
             ),
             NavigationDestination(
               icon: Icon(Icons.settings_outlined),
+              selectedIcon: Icon(Icons.settings, color: accent),
               label: 'Pengaturan',
             ),
           ],
         ),
-      );
-    },
+      ),
+    ),
+  );
+}
+
+/// The tab's content fades and grows in as it is shown.
+class _FadeThrough extends StatelessWidget {
+  const _FadeThrough({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => FadeThroughTransition(
+    // the first part of the tab's entrance animation
+    animation: Entrance.of(context)
+        .drive(CurveTween(curve: const Interval(0, .25))),
+    secondaryAnimation: kAlwaysDismissedAnimation,
+    // an opaque fill would hide the rows' touch ripples
+    fillColor: Colors.transparent,
+    child: child,
   );
 }
 
 class _Dashboard extends StatefulWidget {
-  const _Dashboard({required this.db, required this.wallets});
+  const _Dashboard({required this.db});
 
   final AppDatabase db;
-  final List<WalletBalancesResult> wallets;
 
   @override
   State<_Dashboard> createState() => _DashboardState();
 }
 
 class _DashboardState extends State<_Dashboard> {
-  // shortcut: "this month" is fixed when the app starts; refresh on resume if
-  // people leave it open across a month boundary.
-  final _now = DateTime.now();
-  late final _month = widget.db
-      .entries(
-        isoDate(DateTime(_now.year, _now.month)),
-        isoDate(DateTime(_now.year, _now.month + 1, 0)),
-        -1,
-      )
-      .watch();
+  late final _totals = widget.db.totals().watchSingle();
   late final _recent = widget.db.entries('0000-01-01', '9999-12-31', 5).watch();
-  late final _kinds = widget.db.select(widget.db.wallets).watch();
   late final _drafts = widget.db.pendingDrafts().watch();
 
-  Widget _flow(String label, int amount, Color color) => Expanded(
-    child: AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: const TextStyle(color: muted, fontSize: 12)),
-          FittedBox(
-            child: Text(
-              '${color == incomeColor ? '+' : '−'}${formatRupiah(amount)}',
-              style: TextStyle(
-                color: color,
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
+  Widget _total(String label, int amount, IconData icon, Color color) => Row(
+    children: [
+      Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: const Color(0xFF07231F),
+          borderRadius: BorderRadius.circular(13),
+        ),
+        child: Icon(icon, color: color, size: 20),
+      ),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(label, style: const TextStyle(color: Color(0xFFCDEEE6))),
+            CountUp(
+              amount,
+              builder: (shown) => FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  color == incomeColor
+                      ? '${shown > 0 ? '+' : ''}${formatRupiah(shown)}'
+                      : formatRupiah(-shown),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
+    ],
   );
 
   // Beranda is rebuilt with every tab switch, so a new backup clears the note.
@@ -164,26 +199,38 @@ class _DashboardState extends State<_Dashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final total = widget.wallets.fold(0, (sum, w) => sum + w.balance);
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 90),
       children: [
-        AppCard(
-          hero: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Total saldo'),
-              FittedBox(
-                child: Text(
-                  formatRupiah(total),
-                  style: const TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
+        Rise(
+          0,
+          child: AppCard(
+            hero: true,
+            child: StreamBuilder(
+              stream: _totals,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Text('Gagal membuka data: ${snapshot.error}');
+                }
+                return Column(
+                  children: [
+                    _total(
+                      'Total pemasukan',
+                      snapshot.data?.income ?? 0,
+                      Icons.south,
+                      incomeColor,
+                    ),
+                    const Divider(height: 28, color: Color(0xFF2F8A76)),
+                    _total(
+                      'Total pengeluaran',
+                      snapshot.data?.expense ?? 0,
+                      Icons.north,
+                      expenseColor,
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
         StreamBuilder(
@@ -193,15 +240,25 @@ class _DashboardState extends State<_Dashboard> {
             if (count == 0) return const SizedBox();
             return Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: FilledButton.tonalIcon(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                icon: const Icon(Icons.notifications_outlined),
-                label: Text('$count transaksi perlu dikonfirmasi'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => DraftsScreen(db: widget.db),
+              child: Pulse(
+                child: Pressable(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(54),
+                      backgroundColor: tint,
+                      foregroundColor: accent,
+                      side: const BorderSide(color: accent),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    icon: const Icon(Icons.notifications_outlined),
+                    label: Text('$count transaksi perlu dikonfirmasi'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => DraftsScreen(db: widget.db),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -222,84 +279,23 @@ class _DashboardState extends State<_Dashboard> {
                 )
               : const SizedBox(),
         ),
-        const SizedBox(height: 12),
-        StreamBuilder(
-          stream: _month,
-          builder: (context, snapshot) {
-            int sum(String type) => (snapshot.data ?? [])
-                .where((e) => e.type == type)
-                .fold(0, (a, e) => a + e.amount);
-            return Row(
-              children: [
-                _flow('Masuk bulan ini', sum('income'), incomeColor),
-                const SizedBox(width: 10),
-                _flow('Keluar bulan ini', sum('expense'), expenseColor),
-              ],
-            );
-          },
-        ),
-        const _Heading('Dompet'),
-        AppCard(
-          child: StreamBuilder(
-            stream: _kinds,
-            builder: (context, snapshot) {
-              final kinds = {
-                for (final w in snapshot.data ?? <Wallet>[]) w.id: w.kind,
-              };
-              return Column(
-                children: [
-                  // an archived wallet stays visible while it still holds money
-                  for (final w in widget.wallets)
-                    if (!w.archived || w.balance != 0)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: IconBadge(
-                          walletIcons[kinds[w.id]] ??
-                              Icons.account_balance_wallet_outlined,
-                        ),
-                        title: Text(w.archived ? '${w.name} (arsip)' : w.name),
-                        trailing: RowAmount(formatRupiah(w.balance)),
-                      ),
-                ],
-              );
-            },
-          ),
-        ),
-        const _Heading('Terakhir'),
-        AppCard(
-          child: StreamBuilder(
-            stream: _recent,
-            builder: (context, snapshot) {
-              final entries = snapshot.data ?? [];
-              if (entries.isEmpty) return const Text('Belum ada transaksi');
-              return Column(
-                children: [
-                  for (final e in entries)
-                    EntryTile(
-                      e,
-                      onTap: () => openRecord(context, widget.db, editId: e.id),
-                    ),
-                ],
-              );
-            },
+        const Rise(1, child: SectionTitle('Terakhir')),
+        Rise(
+          2,
+          child: AppCard(
+            child: StreamBuilder(
+              stream: _recent,
+              builder: (context, snapshot) {
+                final entries = snapshot.data ?? [];
+                if (entries.isEmpty) return const Text('Belum ada transaksi');
+                return Column(
+                  children: [for (final e in entries) EntryRow(widget.db, e)],
+                );
+              },
+            ),
           ),
         ),
       ],
     );
   }
-}
-
-class _Heading extends StatelessWidget {
-  const _Heading(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-    child: Text(
-      text,
-      style: const TextStyle(color: muted, fontWeight: FontWeight.w700),
-    ),
-  );
 }

@@ -4,8 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../data/database.dart';
 import '../theme.dart';
 import '../util/rupiah.dart';
+import '../widgets/entry_row.dart';
 import '../widgets/entry_tile.dart';
-import 'record_screen.dart';
+import '../widgets/motion.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key, required this.db});
@@ -18,10 +19,8 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   var _month = DateTime(DateTime.now().year, DateTime.now().month);
-  int? _walletId;
   int? _categoryId;
   late var _entries = _watch();
-  late final _wallets = widget.db.select(widget.db.wallets).watch();
   late final _categories = widget.db.select(widget.db.categories).watch();
 
   Stream<List<EntriesResult>> _watch() => widget.db
@@ -71,6 +70,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final current = !_month.isBefore(DateTime(now.year, now.month));
     return Column(
       children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(18, 18, 18, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: PageTitle('Riwayat'),
+          ),
+        ),
         Row(
           children: [
             IconButton(
@@ -96,12 +102,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
           spacing: 8,
           children: [
             _filter(
-              'Semua dompet',
-              _walletId,
-              _wallets.map((l) => [for (final w in l) (w.id, w.name)]),
-              (id) => _walletId = id,
-            ),
-            _filter(
               'Semua kategori',
               _categoryId,
               _categories.map((l) => [for (final c in l) (c.id, c.name)]),
@@ -115,11 +115,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             builder: (context, snapshot) {
               final entries = [
                 for (final e in snapshot.data ?? <EntriesResult>[])
-                  if ((_walletId == null ||
-                          e.walletId == _walletId ||
-                          e.toWalletId == _walletId) &&
-                      (_categoryId == null || e.categoryId == _categoryId))
-                    e,
+                  if (_categoryId == null || e.categoryId == _categoryId) e,
               ];
               if (entries.isEmpty) {
                 return const Center(child: Text('Tidak ada transaksi'));
@@ -136,7 +132,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
               return ListView(
                 padding: const EdgeInsets.fromLTRB(18, 12, 18, 90),
                 children: [
-                  if (spent.isNotEmpty) _DailyChart(_month, spent),
+                  if (spent.isNotEmpty)
+                    Rise(0, child: _DailyChart(_month, spent)),
                   for (final MapEntry(key: date, value: list)
                       in days.entries) ...[
                     Padding(
@@ -150,16 +147,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         style: const TextStyle(color: muted),
                       ),
                     ),
-                    AppCard(
-                      child: Column(
-                        children: [
-                          for (final e in list)
-                            EntryTile(
-                              e,
-                              onTap: () =>
-                                  openRecord(context, widget.db, editId: e.id),
-                            ),
-                        ],
+                    Rise(
+                      1,
+                      child: AppCard(
+                        child: Column(
+                          children: [
+                            for (final e in list) EntryRow(widget.db, e),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -195,57 +190,72 @@ class _DailyChart extends StatelessWidget {
           const SizedBox(height: 12),
           SizedBox(
             height: 130,
-            child: BarChart(
-              BarChartData(
-                maxY: top.value.toDouble(),
-                gridData: const FlGridData(show: false),
-                borderData: FlBorderData(show: false),
-                titlesData: FlTitlesData(
-                  leftTitles: const AxisTitles(),
-                  rightTitles: const AxisTitles(),
-                  topTitles: const AxisTitles(),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      getTitlesWidget: (x, meta) => x == 1 || x % 5 == 0
-                          ? Text(
-                              '${x.toInt()}',
-                              style: const TextStyle(
-                                color: muted,
-                                fontSize: 10,
-                              ),
-                            )
-                          : const SizedBox(),
-                    ),
-                  ),
-                ),
-                barTouchData: BarTouchData(
-                  touchTooltipData: BarTouchTooltipData(
-                    fitInsideHorizontally: true,
-                    fitInsideVertically: true,
-                    getTooltipItem: (group, _, rod, _) => BarTooltipItem(
-                      'Tanggal ${group.x}\n${formatRupiah(rod.toY.round())}',
-                      const TextStyle(color: ink, fontSize: 12),
-                    ),
-                  ),
-                ),
-                barGroups: [
-                  for (var day = 1; day <= length; day++)
-                    BarChartGroupData(
-                      x: day,
-                      barRods: [
-                        BarChartRodData(
-                          toY: (spent[day] ?? 0).toDouble(),
-                          width: 6,
-                          color: const Color(0xFF3987E5),
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(3),
-                          ),
+            child: AnimatedBuilder(
+              animation: Entrance.of(context),
+              builder: (context, _) {
+                final grown = const Interval(
+                  .2,
+                  1,
+                  curve: Curves.easeOutCubic,
+                ).transform(Entrance.of(context).value);
+                return BarChart(
+                  duration: Duration.zero,
+                  BarChartData(
+                    maxY: top.value.toDouble(),
+                    gridData: const FlGridData(show: false),
+                    borderData: FlBorderData(show: false),
+                    titlesData: FlTitlesData(
+                      leftTitles: const AxisTitles(),
+                      rightTitles: const AxisTitles(),
+                      topTitles: const AxisTitles(),
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          getTitlesWidget: (x, meta) => x == 1 || x % 5 == 0
+                              ? Text(
+                                  '${x.toInt()}',
+                                  style: const TextStyle(
+                                    color: muted,
+                                    fontSize: 10,
+                                  ),
+                                )
+                              : const SizedBox(),
                         ),
-                      ],
+                      ),
                     ),
-                ],
-              ),
+                    barTouchData: BarTouchData(
+                      touchTooltipData: BarTouchTooltipData(
+                        fitInsideHorizontally: true,
+                        fitInsideVertically: true,
+                        getTooltipItem: (group, _, rod, _) => BarTooltipItem(
+                          'Tanggal ${group.x}\n${formatRupiah(rod.toY.round())}',
+                          const TextStyle(color: ink, fontSize: 12),
+                        ),
+                      ),
+                    ),
+                    barGroups: [
+                      for (var day = 1; day <= length; day++)
+                        BarChartGroupData(
+                          x: day,
+                          barRods: [
+                            BarChartRodData(
+                              toY: (spent[day] ?? 0) * grown,
+                              width: 6,
+                              gradient: const LinearGradient(
+                                begin: Alignment.bottomCenter,
+                                end: Alignment.topCenter,
+                                colors: [Color(0xFF2A6FC4), Color(0xFF6FB0FF)],
+                              ),
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(3),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                );
+              },
             ),
           ),
         ],

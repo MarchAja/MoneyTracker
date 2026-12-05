@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:drift/drift.dart' show DatabaseConnection, Value;
+import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,8 +13,8 @@ import 'package:money_tracker/main.dart';
 void main() {
   // Made-up sentences: they check the rules, not real bank messages.
   test('parser', () {
-    ({int amount, String? type})? parse(String text, {bool wallet = false}) =>
-        parseNotification('Bank', text, wallet: wallet);
+    ({int amount, String? type})? parse(String text) =>
+        parseNotification('Bank', text);
     expect(parse('Pembayaran Rp23.000 ke Warung berhasil.'), (
       amount: 23000,
       type: 'expense',
@@ -31,8 +31,7 @@ void main() {
       amount: 10000,
       type: 'expense',
     ));
-    expect(parse('Top up Rp50.000 berhasil', wallet: true)?.type, 'income');
-    expect(parse('Top up Rp50.000 berhasil')?.type, 'expense');
+    expect(parse('Top up Rp50.000 berhasil')?.type, null);
     // unsure: both directions, or neither
     expect(parse('Pembayaran Rp5.000 diterima')?.type, null);
     expect(parse('Transaksi Rp5.000 berhasil')?.type, null);
@@ -72,15 +71,6 @@ void main() {
         closeStreamsSynchronously: true,
       ),
     );
-    final wallet = await db
-        .into(db.wallets)
-        .insert(
-          WalletsCompanion.insert(
-            name: 'GoPay',
-            kind: 'ewallet',
-            initialBalance: const Value(100000),
-          ),
-        );
     Map<String, Object> note(String id, String text) => {
       'id': id,
       'app': 'x.pay',
@@ -103,7 +93,7 @@ void main() {
             return {
               'enabled': true,
               'access': true,
-              'apps': jsonEncode({'x.pay': wallet}),
+              'apps': jsonEncode({'x.pay': 0}),
             };
           case 'pending':
             return jsonEncode(queue);
@@ -118,14 +108,13 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Future<int> balance() async =>
-        (await db.walletBalances().get()).single.balance;
+    Future<int> spent() async => (await db.totals().getSingle()).expense;
 
     await tester.pumpWidget(MoneyTrackerApp(db: db));
     await tester.pumpAndSettle();
     expect(queue, isEmpty);
     expect(await db.pendingDrafts().get(), hasLength(2));
-    expect(await balance(), 100000);
+    expect(await spent(), 0);
 
     await tap(find.text('2 transaksi perlu dikonfirmasi'));
     // unclear direction: nothing is saved until a type is chosen
@@ -135,15 +124,17 @@ void main() {
     );
     await tap(find.descendant(of: unclear.first, matching: find.text('Tolak')));
     await tap(find.text('Periksa'));
-    await tap(find.text('Makan & Minum'));
-    expect(await balance(), 82000);
+    await tap(find.text('Kategori'));
+    await tap(find.text('Makan & Minum').last);
+    await tap(find.text('Simpan'));
+    expect(await spent(), 18000);
     expect(await db.pendingDrafts().get(), isEmpty);
     final rows = await db.select(db.notificationDrafts).get();
     expect(rows.map((d) => d.rawText), everyElement(null));
 
     // undo brings the draft back
     await tap(find.text('Urungkan'));
-    expect(await balance(), 100000);
+    expect(await spent(), 0);
     expect(await db.pendingDrafts().get(), hasLength(1));
 
     await tester.pumpWidget(const SizedBox());

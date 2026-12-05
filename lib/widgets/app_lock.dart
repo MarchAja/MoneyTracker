@@ -107,7 +107,11 @@ class _LockScreenState extends State<_LockScreen> {
           const SizedBox(height: 12),
           const Text('MoneyTracker terkunci'),
           const SizedBox(height: 20),
-          FilledButton(onPressed: _unlock, child: const Text('Buka')),
+          FilledButton(
+            style: primaryStyle,
+            onPressed: _unlock,
+            child: const Text('Buka'),
+          ),
         ],
       ),
     ),

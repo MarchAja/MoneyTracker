@@ -18,7 +18,7 @@ class CaptureStatus {
   final bool enabled;
   final bool access;
 
-  /// Package name -> wallet id.
+  /// Selected package names. The value is unused; 1.0.0 stored a wallet id there.
   final Map<String, int> apps;
 }
 
@@ -50,27 +50,18 @@ Future<List<({String package, String label})>> installedApps() async => [
 /// Turns queued notifications into drafts, then removes them from the queue.
 Future<void> importNotifications(AppDatabase db) async {
   final String raw;
-  final CaptureStatus status;
   try {
-    status = await captureStatus();
     raw = (await _channel.invokeMethod<String>('pending'))!;
   } on MissingPluginException {
     return; // not running on Android (tests)
   }
   final items = (jsonDecode(raw) as List).cast<Map<String, dynamic>>();
   if (items.isEmpty) return;
-  final wallets = {
-    for (final w in await db.select(db.wallets).get()) w.id: w.kind,
-  };
   await db.transaction(() async {
     for (final item in items) {
       final title = item['title'] as String;
       final text = item['text'] as String;
-      final parsed = parseNotification(
-        title,
-        text,
-        wallet: wallets[status.apps[item['app']]] == 'ewallet',
-      );
+      final parsed = parseNotification(title, text);
       if (parsed == null) continue;
       await db
           .into(db.notificationDrafts)

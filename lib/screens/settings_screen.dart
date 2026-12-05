@@ -7,8 +7,8 @@ import '../widgets/app_lock.dart';
 import '../widgets/capture_card.dart';
 import '../widgets/data_card.dart';
 import '../widgets/entry_tile.dart';
+import '../widgets/motion.dart';
 import 'categories_screen.dart';
-import 'wallets_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.db});
@@ -30,32 +30,25 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(18),
     children: [
-      Text('Pengaturan', style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 16),
-      AppCard(
-        child: Column(
-          children: [
-            _row(
-              context,
-              Icons.account_balance_wallet_outlined,
-              'Dompet',
-              WalletsScreen(db: db),
-            ),
-            _row(
-              context,
-              Icons.sell_outlined,
-              'Kategori',
-              CategoriesScreen(db: db),
-            ),
-          ],
+      const PageTitle('Pengaturan'),
+      const Rise(0, child: SectionTitle('Kelola')),
+      Rise(
+        0,
+        child: AppCard(
+          child: _row(
+            context,
+            Icons.sell_outlined,
+            'Kategori',
+            CategoriesScreen(db: db),
+          ),
         ),
       ),
+      const Rise(1, child: SectionTitle('Notifikasi')),
+      const Rise(1, child: CaptureCard()),
+      const Rise(2, child: SectionTitle('Keamanan dan data')),
+      const Rise(2, child: LockCard()),
       const SizedBox(height: 14),
-      CaptureCard(db: db),
-      const SizedBox(height: 14),
-      const LockCard(),
-      const SizedBox(height: 14),
-      DataCard(db: db),
+      Rise(3, child: DataCard(db: db)),
       const SizedBox(height: 32),
       const Text(
         'MoneyTracker\n© 2026 MarchAja',

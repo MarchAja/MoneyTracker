@@ -22,13 +22,9 @@ final _expense = RegExp(
 final _topUp = RegExp(r'top ?up|isi saldo', caseSensitive: false);
 
 /// Null when the message is not a transaction. `type` is null when unsure.
-/// [wallet] is the destination kind: a top up adds to an e-wallet but leaves a
-/// bank account.
-({int amount, String? type})? parseNotification(
-  String title,
-  String text, {
-  required bool wallet,
-}) {
+/// A top up is money moving between the user's own accounts, so its type is
+/// left for the user to decide.
+({int amount, String? type})? parseNotification(String title, String text) {
   final all = '$title $text'.replaceAll('\n', ' ');
   if (_notATransaction.hasMatch(all)) return null;
   // the first amount that is not a balance
@@ -50,17 +46,12 @@ final _topUp = RegExp(r'top ?up|isi saldo', caseSensitive: false);
   final amount = int.tryParse(digits);
   if (amount == null || amount < 1 || amount > 999999999999) return null;
 
-  final String? type;
-  if (_topUp.hasMatch(all)) {
-    type = wallet ? 'income' : 'expense';
-  } else {
-    final income = _income.hasMatch(all);
-    final expense = _expense.hasMatch(all);
-    type = income == expense
-        ? null
-        : income
-        ? 'income'
-        : 'expense';
-  }
+  final income = _income.hasMatch(all);
+  final expense = _expense.hasMatch(all);
+  final type = _topUp.hasMatch(all) || income == expense
+      ? null
+      : income
+      ? 'income'
+      : 'expense';
   return (amount: amount, type: type);
 }

@@ -1,9 +1,7 @@
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
-import '../data/database.dart';
 import '../theme.dart';
-import '../util/rupiah.dart';
 
 const categoryIcons = {
   'food': Icons.restaurant_outlined,
@@ -20,12 +18,6 @@ const categoryIcons = {
   'star': Icons.star_outline,
   'work': Icons.work_outline,
   'dots': Icons.more_horiz,
-};
-
-const walletIcons = {
-  'cash': Icons.payments_outlined,
-  'bank': Icons.account_balance_outlined,
-  'ewallet': Icons.account_balance_wallet_outlined,
 };
 
 /// Calendar date as stored: 2026-01-31.
@@ -73,45 +65,4 @@ class RowAmount extends StatelessWidget {
       ),
     ),
   );
-}
-
-class EntryTile extends StatelessWidget {
-  const EntryTile(this.entry, {super.key, required this.onTap});
-
-  final EntriesResult entry;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final transfer = entry.type == 'transfer';
-    final income = entry.type == 'income';
-    final note = entry.note;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      onTap: onTap,
-      leading: IconBadge(
-        transfer
-            ? Icons.swap_horiz
-            : categoryIcons[entry.categoryIcon] ?? Icons.more_horiz,
-      ),
-      title: Text(note ?? entry.categoryName ?? 'Transfer'),
-      subtitle: Text(
-        transfer
-            ? '${entry.walletName} ke ${entry.toWalletName}'
-            : note == null
-            ? entry.walletName
-            : '${entry.categoryName} · ${entry.walletName}',
-      ),
-      trailing: RowAmount(
-        transfer
-            ? formatRupiah(entry.amount)
-            : '${income ? '+' : '−'}${formatRupiah(entry.amount)}',
-        color: transfer
-            ? ink
-            : income
-            ? incomeColor
-            : expenseColor,
-      ),
-    );
-  }
 }

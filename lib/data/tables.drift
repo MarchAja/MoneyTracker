@@ -67,22 +67,6 @@ BEGIN
   SELECT RAISE(ABORT, 'future date');
 END;
 
--- Balances are always computed, never stored.
-walletBalances:
-SELECT w.id, w.name, w.archived,
-  CAST(w.initial_balance
-    + COALESCE((SELECT SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE -t.amount END)
-                FROM transactions t WHERE t.wallet_id = w.id), 0)
-    + COALESCE((SELECT SUM(t.amount) FROM transactions t WHERE t.to_wallet_id = w.id), 0)
-  AS INTEGER) AS balance
-FROM wallets w
-ORDER BY w.sort_order, w.id;
-
-lastWalletId:
-SELECT t.wallet_id FROM transactions t
-JOIN wallets w ON w.id = t.wallet_id AND NOT w.archived
-ORDER BY t.id DESC LIMIT 1;
-
 -- most used first, then the seeded order
 categoriesByUse:
 SELECT c.* FROM categories c
@@ -91,15 +75,20 @@ WHERE c.type = :type AND NOT c.archived
 GROUP BY c.id
 ORDER BY COUNT(t.id) DESC, c.sort_order, c.id;
 
+-- The app no longer shows wallets: every entry goes to one hidden wallet, and
+-- transfers recorded by 1.0.0 are kept in the table but not listed or counted.
+totals:
+SELECT
+  CAST(COALESCE(SUM(CASE WHEN type = 'income' THEN amount END), 0) AS INTEGER) AS income,
+  CAST(COALESCE(SUM(CASE WHEN type = 'expense' THEN amount END), 0) AS INTEGER) AS expense
+FROM transactions;
+
 -- newest first; a max of -1 means no limit
 entries:
-SELECT t.*, w.name AS wallet_name, tw.name AS to_wallet_name,
-  c.name AS category_name, c.icon AS category_icon
+SELECT t.*, c.name AS category_name, c.icon AS category_icon
 FROM transactions t
-JOIN wallets w ON w.id = t.wallet_id
-LEFT JOIN wallets tw ON tw.id = t.to_wallet_id
 LEFT JOIN categories c ON c.id = t.category_id
-WHERE t.date BETWEEN :first AND :last
+WHERE t.type <> 'transfer' AND t.date BETWEEN :first AND :last
 ORDER BY t.date DESC, t.id DESC
 LIMIT :max;
 

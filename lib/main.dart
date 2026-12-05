@@ -23,6 +23,8 @@ class MoneyTrackerApp extends StatelessWidget {
     title: 'MoneyTracker',
     debugShowCheckedModeBanner: false,
     theme: appTheme,
+    // Android's default stretches the whole page when scrolled past the end
+    scrollBehavior: const MaterialScrollBehavior().copyWith(overscroll: false),
     locale: const Locale('id'),
     supportedLocales: const [Locale('id')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,

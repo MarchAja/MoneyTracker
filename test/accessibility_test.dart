@@ -71,12 +71,13 @@ void main() {
       await check('Beranda');
       await tap(find.text('+ Catat'));
       await check('Catat');
-      await tap(find.byType(BackButton));
+      await tester.ensureVisible(find.byTooltip('Tutup'));
+      await tap(find.byTooltip('Tutup'));
       for (final name in ['Riwayat', 'Ringkasan', 'Pengaturan']) {
         await tap(tab(name));
         await check(name);
       }
-      for (final name in ['Dompet', 'Kategori']) {
+      for (final name in ['Kategori']) {
         await tester.scrollUntilVisible(
           find.text(name),
           -200,

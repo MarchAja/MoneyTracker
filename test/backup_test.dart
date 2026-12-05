@@ -97,9 +97,9 @@ void main() {
     final lines = (await exportCsv(source)).split('\r\n');
     expect(
       lines[1],
-      '2026-01-02,expense,15000,"Tunai","","Makan & Minum",'
+      '2026-01-02,expense,15000,"Makan & Minum",'
       '"\'=HYPERLINK(""x""), dua"',
     );
-    expect(lines[2], '2026-01-03,transfer,5000,"Tunai","Bank","",""');
+    expect(lines, hasLength(3)); // header, one entry, no transfer
   });
 }

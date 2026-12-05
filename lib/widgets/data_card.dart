@@ -74,8 +74,8 @@ Future<bool> _save(
 }
 
 /// Pick, validate, confirm, keep a copy, replace.
-Future<void> restoreFlow(BuildContext context, AppDatabase db) async {
-  // held now: the screen can be replaced while this runs (first wallet screen)
+Future<void> _restore(BuildContext context, AppDatabase db) async {
+  // held now: the screen can be left while this runs
   final messenger = ScaffoldMessenger.of(context);
   try {
     final file = await FilePicker.pickFile();
@@ -85,8 +85,7 @@ Future<void> restoreFlow(BuildContext context, AppDatabase db) async {
     final ok = await _confirm(
       context,
       'Pulihkan data?',
-      'Berkas berisi ${backup.wallets.length} dompet, '
-          '${backup.categories.length} kategori, dan '
+      'Berkas berisi ${backup.categories.length} kategori, dan '
           '${backup.entries.length} transaksi.\n\n'
           'Semua data di aplikasi saat ini akan diganti.',
       'Ganti data',
@@ -95,7 +94,7 @@ Future<void> restoreFlow(BuildContext context, AppDatabase db) async {
     final previous = await backupJson(db);
     final dir = await getApplicationDocumentsDirectory();
     await File('${dir.path}/sebelum-pulihkan.json').writeAsString(previous);
-    final hadData = (await db.select(db.wallets).get()).isNotEmpty;
+    final hadData = (await db.select(db.transactions).get()).isNotEmpty;
     await restoreBackup(db, backup);
     messenger.removeCurrentSnackBar();
     messenger.showSnackBar(
@@ -150,7 +149,7 @@ class DataCard extends StatelessWidget {
         _row(
           Icons.restore,
           'Pulihkan dari backup',
-          () => restoreFlow(context, db),
+          () => _restore(context, db),
         ),
         _row(
           Icons.table_chart_outlined,

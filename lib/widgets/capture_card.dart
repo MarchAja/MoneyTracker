@@ -1,16 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../capture/capture.dart';
-import '../data/database.dart';
 import '../screens/capture_apps_screen.dart';
 import '../theme.dart';
 import 'entry_tile.dart';
 
 /// The "Notifikasi" section of Pengaturan.
 class CaptureCard extends StatefulWidget {
-  const CaptureCard({super.key, required this.db});
-
-  final AppDatabase db;
+  const CaptureCard({super.key});
 
   @override
   State<CaptureCard> createState() => _CaptureCardState();
@@ -108,7 +105,7 @@ class _CaptureCardState extends State<CaptureCard> with WidgetsBindingObserver {
           onTap: () async {
             await Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => CaptureAppsScreen(db: widget.db),
+                builder: (_) => const CaptureAppsScreen(),
               ),
             );
             await _refresh();

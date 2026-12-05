@@ -1,14 +1,14 @@
-import 'package:drift/drift.dart' show DatabaseConnection, Value;
+import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:money_tracker/data/database.dart';
 import 'package:money_tracker/main.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:money_tracker/widgets/entry_tile.dart';
 
 void main() {
-  testWidgets('transfer, edit, delete + undo, history, archive', (
-    tester,
-  ) async {
+  testWidgets('edit, delete + undo, history', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
@@ -18,76 +18,58 @@ void main() {
         closeStreamsSynchronously: true,
       ),
     );
-    for (final (name, kind, initial) in [
-      ('BCA', 'bank', 500000),
-      ('GoPay', 'ewallet', 0),
-    ]) {
-      await db
-          .into(db.wallets)
-          .insert(
-            WalletsCompanion.insert(
-              name: name,
-              kind: kind,
-              initialBalance: Value(initial),
-            ),
-          );
-    }
     Future<void> tap(Finder finder) async {
       await tester.tap(finder);
       await tester.pumpAndSettle();
     }
 
-    Future<List<int>> balances() async => [
-      for (final w in await db.walletBalances().get()) w.balance,
-    ];
+    Future<int> spent() async => (await db.totals().getSingle()).expense;
 
     await tester.pumpWidget(MoneyTrackerApp(db: db));
     await tester.pumpAndSettle();
 
-    // transfer
     await tap(find.text('+ Catat'));
-    await tap(find.text('Transfer'));
     await tap(find.byKey(const Key('key-1')));
     await tap(find.byKey(const Key('key-0')));
-    await tap(find.byKey(const Key('key-0')));
     await tap(find.byKey(const Key('key-000')));
+    await tap(find.text('Kategori'));
+    await tap(find.text('Belanja').last);
     await tap(find.text('Simpan'));
-    expect(await balances(), [400000, 100000]);
-    expect(find.text('BCA ke GoPay'), findsOneWidget);
+    expect(await spent(), 10000);
 
-    // edit: delete one digit of 100000
-    await tap(find.text('BCA ke GoPay'));
+    // edit: delete one digit
+    await tap(find.text('Belanja'));
     await tap(find.byKey(const Key('key-')));
     await tap(find.text('Simpan'));
-    expect(await balances(), [490000, 10000]);
+    expect(await spent(), 1000);
 
     // delete, then undo
-    await tap(find.text('BCA ke GoPay'));
+    await tap(find.text('Belanja'));
     await tap(find.byTooltip('Hapus transaksi'));
-    expect(await balances(), [500000, 0]);
+    expect(await spent(), 0);
     await tap(find.text('Urungkan'));
-    expect(await balances(), [490000, 10000]);
+    expect(await spent(), 1000);
+
+    // swipe: delete from the list, then undo
+    await tester.drag(find.text('Belanja'), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    // the amount sits midway between the icon and the buttons
+    final icon = tester.getRect(find.byType(IconBadge).first);
+    final edit = tester.getRect(find.byType(CustomSlidableAction).first);
+    expect(
+      tester.getCenter(find.byType(RowAmount).first).dx,
+      closeTo((icon.right + 14 + edit.left) / 2, 2),
+    );
+    await tap(find.text('Hapus'));
+    expect(await spent(), 0);
+    await tap(find.text('Urungkan'));
+    expect(await spent(), 1000);
 
     // history lists it
     await tap(find.text('Riwayat'));
-    expect(find.text('BCA ke GoPay'), findsOneWidget);
+    expect(find.text('Belanja'), findsOneWidget);
     await tap(find.byTooltip('Bulan sebelumnya'));
     expect(find.text('Tidak ada transaksi'), findsOneWidget);
-
-    // archiving a wallet that holds money asks first; total keeps it
-    await tap(find.text('Pengaturan'));
-    await tap(find.text('Dompet'));
-    await tap(find.byTooltip('Arsipkan').last);
-    await tap(find.widgetWithText(TextButton, 'Arsipkan'));
-    expect((await db.walletBalances().get()).last.archived, isTrue);
-    // the last active wallet cannot be archived
-    await tap(find.byTooltip('Arsipkan'));
-    expect(find.text('Minimal satu dompet harus aktif'), findsOneWidget);
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
-    await tap(find.text('Beranda'));
-    expect(find.text('GoPay (arsip)'), findsOneWidget);
-    expect(find.text('Rp500.000'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));

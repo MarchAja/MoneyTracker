@@ -46,37 +46,30 @@ void main() {
         ),
       );
 
-  Future<List<int>> balances() async => [
-    for (final w in await db.walletBalances().get()) w.balance,
-  ];
-
   test('default categories are seeded', () async {
     final all = await db.select(db.categories).get();
     expect(all.where((c) => c.type == 'expense'), hasLength(11));
     expect(all.where((c) => c.type == 'income'), hasLength(5));
   });
 
-  test('balance follows insert, transfer, edit and delete', () async {
-    expect(await balances(), [1000000, 0]);
-
+  test('totals and lists follow entries and leave transfers out', () async {
     await add('income', 500000, category: salary);
-    final expense = await add('expense', 200000, category: food);
-    final transfer = await add('transfer', 100000, to: ewallet);
-    expect(await balances(), [1200000, 100000]);
-
-    await (db.update(db.transactions)..where((t) => t.id.equals(expense)))
-        .write(const TransactionsCompanion(amount: Value(50000)));
-    expect(await balances(), [1350000, 100000]);
-
-    await (db.delete(
-      db.transactions,
-    )..where((t) => t.id.equals(transfer))).go();
-    expect(await balances(), [1450000, 0]);
+    await add('expense', 200000, category: food);
+    await add('transfer', 100000, to: ewallet);
+    final totals = await db.totals().getSingle();
+    expect((totals.income, totals.expense), (500000, 200000));
+    expect(
+      await db.entries('0000-01-01', '9999-12-31', -1).get(),
+      hasLength(2),
+    );
   });
 
-  test('balance may go negative', () async {
-    await add('expense', 1, wallet: ewallet, category: food);
-    expect(await balances(), [1000000, -1]);
+  test('the hidden wallet is created once and then reused', () async {
+    final fresh = AppDatabase(NativeDatabase.memory());
+    final id = await fresh.walletId();
+    expect(await fresh.walletId(), id);
+    expect(await fresh.select(fresh.wallets).get(), hasLength(1));
+    await fresh.close();
   });
 
   test('invalid transactions are rejected', () async {
@@ -105,7 +98,7 @@ void main() {
     for (final MapEntry(:key, :value) in bad.entries) {
       await expectLater(value(), throwsA(anything), reason: key);
     }
-    expect(await balances(), [1000000, 0]);
+    expect(await db.select(db.transactions).get(), isEmpty);
   });
 
   test('editing to a future date is rejected', () async {

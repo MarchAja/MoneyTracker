@@ -1,10 +1,12 @@
 import 'package:fl_chart/fl_chart.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
 import '../theme.dart';
 import '../util/rupiah.dart';
 import '../widgets/entry_tile.dart';
+import '../widgets/motion.dart';
 
 // Validated for this dark surface; slices are also named in the list below.
 const _sliceColors = [
@@ -66,6 +68,13 @@ class _SummaryScreenState extends State<SummaryScreen> {
     final current = !_month.isBefore(DateTime(now.year, now.month));
     return Column(
       children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(18, 18, 18, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: PageTitle('Ringkasan'),
+          ),
+        ),
         Row(
           children: [
             IconButton(
@@ -116,98 +125,119 @@ class _SummaryScreenState extends State<SummaryScreen> {
               return ListView(
                 padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
                 children: [
-                  AppCard(
-                    child: Column(
-                      children: [
-                        _total(
-                          'Pemasukan',
-                          '${income > 0 ? '+' : ''}${formatRupiah(income)}',
-                          incomeColor,
-                        ),
-                        _total(
-                          'Pengeluaran',
-                          formatRupiah(-expense),
-                          expenseColor,
-                        ),
-                        _total(
-                          'Selisih',
-                          '${net > 0 ? '+' : ''}${formatRupiah(net)}',
-                          ink,
-                        ),
-                      ],
+                  Rise(
+                    0,
+                    child: AppCard(
+                      child: Column(
+                        children: [
+                          _total(
+                            'Pemasukan',
+                            '${income > 0 ? '+' : ''}${formatRupiah(income)}',
+                            incomeColor,
+                          ),
+                          _total(
+                            'Pengeluaran',
+                            formatRupiah(-expense),
+                            expenseColor,
+                          ),
+                          _total(
+                            'Selisih',
+                            '${net > 0 ? '+' : ''}${formatRupiah(net)}',
+                            ink,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),
                   if (categories.isEmpty)
                     const AppCard(child: Text('Belum ada pengeluaran'))
                   else
-                    AppCard(
-                      child: Column(
-                        children: [
-                          const Text(
-                            'Pengeluaran per kategori',
-                            style: TextStyle(color: muted),
-                          ),
-                          const SizedBox(height: 12),
-                          Semantics(
-                            label: 'Diagram donat pengeluaran per kategori',
-                            child: SizedBox(
-                              height: 180,
-                              child: PieChart(
-                                PieChartData(
-                                  centerSpaceRadius: 56,
-                                  sectionsSpace: 2,
-                                  startDegreeOffset: -90,
-                                  sections: [
-                                    for (final (i, c)
-                                        in categories
-                                            .take(_sliceColors.length)
-                                            .indexed)
-                                      PieChartSectionData(
-                                        value: c.$3.toDouble(),
-                                        color: colorOf(i),
-                                        radius: 28,
-                                        showTitle: false,
+                    Rise(
+                      1,
+                      child: AppCard(
+                        child: Column(
+                          children: [
+                            const Text(
+                              'Pengeluaran per kategori',
+                              style: TextStyle(color: muted),
+                            ),
+                            const SizedBox(height: 12),
+                            Semantics(
+                              label: 'Diagram donat pengeluaran per kategori',
+                              child: SizedBox(
+                                height: 180,
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    _Total(expense),
+                                    RotationTransition(
+                                      turns: Entrance.of(context).drive(
+                                        Tween(begin: -.25, end: 0.0).chain(
+                                          CurveTween(
+                                            curve: Curves.easeOutCubic,
+                                          ),
+                                        ),
                                       ),
-                                    if (rest > 0)
-                                      PieChartSectionData(
-                                        value: rest.toDouble(),
-                                        color: _otherColor,
-                                        radius: 28,
-                                        showTitle: false,
+                                      child: PieChart(
+                                        PieChartData(
+                                          centerSpaceRadius: 56,
+                                          sectionsSpace: 2,
+                                          startDegreeOffset: -90,
+                                          sections: [
+                                            for (final (i, c)
+                                                in categories
+                                                    .take(_sliceColors.length)
+                                                    .indexed)
+                                              PieChartSectionData(
+                                                value: c.$3.toDouble(),
+                                                color: colorOf(i),
+                                                radius: 28,
+                                                showTitle: false,
+                                              ),
+                                            if (rest > 0)
+                                              PieChartSectionData(
+                                                value: rest.toDouble(),
+                                                color: _otherColor,
+                                                radius: 28,
+                                                showTitle: false,
+                                              ),
+                                          ],
+                                        ),
                                       ),
+                                    ),
                                   ],
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          for (final (i, (name, icon, amount))
-                              in categories.indexed)
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 10,
-                                    height: 10,
-                                    color: colorOf(i),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Icon(
-                                    categoryIcons[icon] ?? Icons.more_horiz,
-                                    color: muted,
-                                  ),
-                                ],
+                            const SizedBox(height: 12),
+                            for (final (i, (name, icon, amount))
+                                in categories.indexed)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 10,
+                                      height: 10,
+                                      color: colorOf(i),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Icon(
+                                      categoryIcons[icon] ?? Icons.more_horiz,
+                                      color: muted,
+                                    ),
+                                  ],
+                                ),
+                                title: Text(name),
+                                subtitle: Text(
+                                  '${(amount * 100 / expense).round()}%',
+                                ),
+                                trailing: RowAmount(formatRupiah(amount)),
                               ),
-                              title: Text(name),
-                              subtitle: Text(
-                                '${(amount * 100 / expense).round()}%',
-                              ),
-                              trailing: RowAmount(formatRupiah(amount)),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                 ],
@@ -218,4 +248,31 @@ class _SummaryScreenState extends State<SummaryScreen> {
       ],
     );
   }
+}
+
+/// The short total in the middle of the donut.
+class _Total extends StatelessWidget {
+  const _Total(this.expense);
+
+  final int expense;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 96,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        children: [
+          const Text(
+            'Pengeluaran',
+            style: TextStyle(color: muted, fontSize: 11),
+          ),
+          Text(
+            'Rp${NumberFormat.compact(locale: 'id').format(expense)}',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          ),
+        ],
+      ),
+    ),
+  );
 }

@@ -33,6 +33,22 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => 2;
 
+  /// The wallet every new entry belongs to; created on first use.
+  Future<int> walletId() => transaction(() async {
+    final first =
+        await (select(wallets)
+              ..orderBy([
+                (w) => OrderingTerm(expression: w.archived),
+                (w) => OrderingTerm(expression: w.sortOrder),
+                (w) => OrderingTerm(expression: w.id),
+              ])
+              ..limit(1))
+            .getSingleOrNull();
+    return first?.id ??
+        await into(wallets)
+            .insert(WalletsCompanion.insert(name: 'Tunai', kind: 'cash'));
+  });
+
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {

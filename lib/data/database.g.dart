@@ -1910,29 +1910,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'CREATE TRIGGER transactions_no_future_update BEFORE UPDATE OF date ON transactions WHEN NEW.date > date(\'now\', \'localtime\') BEGIN SELECT RAISE (ABORT, \'future date\');END',
     'transactions_no_future_update',
   );
-  Selectable<WalletBalancesResult> walletBalances() {
-    return customSelect(
-      'SELECT w.id, w.name, w.archived, CAST(w.initial_balance + COALESCE((SELECT SUM(CASE WHEN t.type = \'income\' THEN t.amount ELSE -t.amount END) FROM transactions AS t WHERE t.wallet_id = w.id), 0) + COALESCE((SELECT SUM(t.amount) FROM transactions AS t WHERE t.to_wallet_id = w.id), 0) AS INTEGER) AS balance FROM wallets AS w ORDER BY w.sort_order, w.id',
-      variables: [],
-      readsFrom: {this.wallets, this.transactions},
-    ).map(
-      (QueryRow row) => WalletBalancesResult(
-        id: row.read<int>('id'),
-        name: row.read<String>('name'),
-        archived: row.read<bool>('archived'),
-        balance: row.read<int>('balance'),
-      ),
-    );
-  }
-
-  Selectable<int> lastWalletId() {
-    return customSelect(
-      'SELECT t.wallet_id FROM transactions AS t JOIN wallets AS w ON w.id = t.wallet_id AND NOT w.archived ORDER BY t.id DESC LIMIT 1',
-      variables: [],
-      readsFrom: {this.transactions, this.wallets},
-    ).map((QueryRow row) => row.read<int>('wallet_id'));
-  }
-
   Selectable<Category> categoriesByUse(String type) {
     return customSelect(
       'SELECT c.* FROM categories AS c LEFT JOIN transactions AS t ON t.category_id = c.id WHERE c.type = ?1 AND NOT c.archived GROUP BY c.id ORDER BY COUNT(t.id) DESC, c.sort_order, c.id',
@@ -1941,15 +1918,28 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ).asyncMap(this.categories.mapFromRow);
   }
 
+  Selectable<TotalsResult> totals() {
+    return customSelect(
+      'SELECT CAST(COALESCE(SUM(CASE WHEN type = \'income\' THEN amount END), 0) AS INTEGER) AS income, CAST(COALESCE(SUM(CASE WHEN type = \'expense\' THEN amount END), 0) AS INTEGER) AS expense FROM transactions',
+      variables: [],
+      readsFrom: {this.transactions},
+    ).map(
+      (QueryRow row) => TotalsResult(
+        income: row.read<int>('income'),
+        expense: row.read<int>('expense'),
+      ),
+    );
+  }
+
   Selectable<EntriesResult> entries(String first, String last, int max) {
     return customSelect(
-      'SELECT t.*, w.name AS wallet_name, tw.name AS to_wallet_name, c.name AS category_name, c.icon AS category_icon FROM transactions AS t JOIN wallets AS w ON w.id = t.wallet_id LEFT JOIN wallets AS tw ON tw.id = t.to_wallet_id LEFT JOIN categories AS c ON c.id = t.category_id WHERE t.date BETWEEN ?1 AND ?2 ORDER BY t.date DESC, t.id DESC LIMIT ?3',
+      'SELECT t.*, c.name AS category_name, c.icon AS category_icon FROM transactions AS t LEFT JOIN categories AS c ON c.id = t.category_id WHERE t.type <> \'transfer\' AND t.date BETWEEN ?1 AND ?2 ORDER BY t.date DESC, t.id DESC LIMIT ?3',
       variables: [
         Variable<String>(first),
         Variable<String>(last),
         Variable<int>(max),
       ],
-      readsFrom: {this.wallets, this.categories, this.transactions},
+      readsFrom: {this.categories, this.transactions},
     ).map(
       (QueryRow row) => EntriesResult(
         id: row.read<int>('id'),
@@ -1962,8 +1952,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         note: row.readNullable<String>('note'),
         createdAt: row.read<int>('created_at'),
         updatedAt: row.read<int>('updated_at'),
-        walletName: row.read<String>('wallet_name'),
-        toWalletName: row.readNullable<String>('to_wallet_name'),
         categoryName: row.readNullable<String>('category_name'),
         categoryIcon: row.readNullable<String>('category_icon'),
       ),
@@ -3187,17 +3175,10 @@ class $AppDatabaseManager {
       $NotificationDraftsTableManager(_db, _db.notificationDrafts);
 }
 
-class WalletBalancesResult {
-  final int id;
-  final String name;
-  final bool archived;
-  final int balance;
-  WalletBalancesResult({
-    required this.id,
-    required this.name,
-    required this.archived,
-    required this.balance,
-  });
+class TotalsResult {
+  final int income;
+  final int expense;
+  TotalsResult({required this.income, required this.expense});
 }
 
 class EntriesResult {
@@ -3211,8 +3192,6 @@ class EntriesResult {
   final String? note;
   final int createdAt;
   final int updatedAt;
-  final String walletName;
-  final String? toWalletName;
   final String? categoryName;
   final String? categoryIcon;
   EntriesResult({
@@ -3226,8 +3205,6 @@ class EntriesResult {
     this.note,
     required this.createdAt,
     required this.updatedAt,
-    required this.walletName,
-    this.toWalletName,
     this.categoryName,
     this.categoryIcon,
   });

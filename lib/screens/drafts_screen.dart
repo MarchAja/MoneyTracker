@@ -35,7 +35,7 @@ class _DraftsScreenState extends State<DraftsScreen> {
             Text(
               drafts.isEmpty
                   ? 'Tidak ada draf.'
-                  : 'Dibaca dari notifikasi. Saldo belum berubah.',
+                  : 'Dibaca dari notifikasi. Belum ikut dihitung.',
               style: const TextStyle(color: muted),
             ),
             for (final d in drafts)
@@ -75,7 +75,8 @@ class _DraftsScreenState extends State<DraftsScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: OutlinedButton(
+                            child: FilledButton(
+                              style: raisedStyle(),
                               onPressed: () =>
                                   closeDraft(widget.db, d.id, 'rejected'),
                               child: const Text('Tolak'),
@@ -85,6 +86,7 @@ class _DraftsScreenState extends State<DraftsScreen> {
                           Expanded(
                             flex: 2,
                             child: FilledButton(
+                              style: primaryStyle,
                               onPressed: () =>
                                   openRecord(context, widget.db, draft: d),
                               child: const Text('Periksa'),

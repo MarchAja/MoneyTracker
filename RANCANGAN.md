@@ -3,6 +3,8 @@
 Aplikasi mobile pencatatan keuangan pribadi. Dokumen ini rancangan, belum ada kode.
 Tanda **[Asumsi]** berarti dipilih tanpa konfirmasi pengguna (lihat bagian 8).
 
+> **Perubahan setelah 1.0.0 (2026-12-05):** fitur dompet, saldo, dan transfer dihapus dari tampilan atas permintaan pengguna. Beranda menampilkan total pemasukan dan pengeluaran. Tabel database tidak diubah. Bagian dompet di bawah menggambarkan rancangan awal.
+
 ## 1. Tujuan dan target pengguna
 
 **Tujuan:** mencatat transaksi dalam hitungan detik, lalu menjawab tiga pertanyaan: uang saya sekarang berapa, bulan ini habis berapa, dan habis untuk apa.

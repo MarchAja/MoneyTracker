@@ -36,10 +36,8 @@ Backup parseBackup(String source) {
     List<T> rows<T>(String key, T Function(Map<String, dynamic>) read) => [
       for (final row in map[key] as List) read(row as Map<String, dynamic>),
     ];
-    final wallets = rows('wallets', Wallet.fromJson);
-    if (wallets.isEmpty) throw invalid;
     return (
-      wallets: wallets,
+      wallets: rows('wallets', Wallet.fromJson),
       categories: rows('categories', Category.fromJson),
       entries: rows('transactions', Entry.fromJson),
     );
@@ -76,14 +74,12 @@ Future<String> exportCsv(AppDatabase db) async {
   final rows = await db.entries('0000-01-01', '9999-12-31', -1).get();
   return [
     // the BOM makes Excel read UTF-8
-    '﻿tanggal,jenis,nominal,dompet,dompet_tujuan,kategori,catatan',
+    '﻿tanggal,jenis,nominal,kategori,catatan',
     for (final e in rows.reversed)
       [
         e.date,
         e.type,
         '${e.amount}',
-        _cell(e.walletName),
-        _cell(e.toWalletName),
         _cell(e.categoryName),
         _cell(e.note),
       ].join(','),

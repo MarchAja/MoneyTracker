@@ -8,9 +8,10 @@ APK ada di halaman [Releases](https://github.com/MarchAja/MoneyTracker/releases)
 
 ## Fitur
 
-- Catat pengeluaran, pemasukan, dan transfer antar dompet. Pengeluaran biasa cukup tiga langkah.
-- Dompet dan kategori bisa ditambah, diubah, diurutkan, dan diarsipkan.
-- Riwayat per bulan dengan diagram harian dan filter dompet atau kategori.
+- Catat pengeluaran dan pemasukan. Form muncul sebagai pop up: isi nominal, pilih kategori, simpan.
+- Beranda menampilkan total pemasukan dan total pengeluaran.
+- Kategori bisa ditambah, diubah, diurutkan, dan diarsipkan.
+- Riwayat per bulan dengan diagram harian dan filter kategori.
 - Ringkasan bulanan dengan diagram donat per kategori.
 - Draf transaksi dari notifikasi bank atau e-wallet (opsional, mati secara bawaan).
 - Backup dan pulihkan (JSON) serta ekspor CSV.
