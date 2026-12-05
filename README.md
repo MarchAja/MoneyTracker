@@ -2,6 +2,10 @@
 
 Aplikasi Android untuk mencatat keuangan pribadi dalam Rupiah. Berjalan offline: tidak ada akun, server, iklan, atau analitik, dan build rilisnya tidak meminta izin internet.
 
+## Unduh
+
+APK ada di halaman [Releases](https://github.com/MarchAja/MoneyTracker/releases). Kebanyakan HP memakai berkas `arm64-v8a`; HP 32-bit lama memakai `armeabi-v7a`. Butuh Android 7.0 atau lebih baru.
+
 ## Fitur
 
 - Catat pengeluaran, pemasukan, dan transfer antar dompet. Pengeluaran biasa cukup tiga langkah.
@@ -51,19 +55,10 @@ dart run build_runner build
 
 ## Build rilis
 
-Buat kunci penandatanganan sendiri dan simpan **di luar** folder proyek:
+Buat kunci penandatanganan sendiri. Skrip ini menanyakan kata sandi, menyimpan kunci di `~/moneytracker.jks` (di luar proyek), dan menulis `android/key.properties` (sudah diabaikan git):
 
 ```bash
-keytool -genkeypair -v -keystore ~/moneytracker.jks -keyalg RSA -keysize 2048 -validity 10000 -alias moneytracker
-```
-
-Lalu buat `android/key.properties` (sudah diabaikan git):
-
-```properties
-storeFile=/lokasi/lengkap/moneytracker.jks
-storePassword=...
-keyAlias=moneytracker
-keyPassword=...
+bash tool/buat-kunci.sh
 ```
 
 ```bash
@@ -84,6 +79,10 @@ Tanpa `key.properties`, build rilis ditandatangani dengan kunci debug: cukup unt
 
 Rancangan lengkap ada di [RANCANGAN.md](RANCANGAN.md).
 
-## Hak cipta
+## Ikut berkontribusi
 
-© 2026 [MarchAja](https://github.com/MarchAja). Belum ada lisensi; semua hak dilindungi.
+Baca [CONTRIBUTING.md](CONTRIBUTING.md) dan [tata tertib](CODE_OF_CONDUCT.md). Celah keamanan: lihat [SECURITY.md](SECURITY.md).
+
+## Lisensi
+
+[MIT](LICENSE) © 2026 [MarchAja](https://github.com/MarchAja).
