@@ -1,0 +1,120 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../capture/capture.dart';
+import '../data/database.dart';
+import '../screens/capture_apps_screen.dart';
+import '../theme.dart';
+import 'entry_tile.dart';
+
+/// The "Notifikasi" section of Pengaturan.
+class CaptureCard extends StatefulWidget {
+  const CaptureCard({super.key, required this.db});
+
+  final AppDatabase db;
+
+  @override
+  State<CaptureCard> createState() => _CaptureCardState();
+}
+
+class _CaptureCardState extends State<CaptureCard> with WidgetsBindingObserver {
+  var _status = const CaptureStatus();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // access is granted in Android's settings, so re-read on the way back
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final status = await captureStatus();
+      if (mounted) setState(() => _status = status);
+    } on Exception {
+      // no native side (tests): stays off
+    }
+  }
+
+  Future<void> _toggle(bool on) async {
+    await setCaptureEnabled(on);
+    await _refresh();
+    if (!on || _status.access || !mounted) return;
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Izinkan akses notifikasi'),
+        content: const Text(
+          'Android akan memberi akses ke semua notifikasi. MoneyTracker hanya '
+          'memproses aplikasi yang kamu pilih, di ponsel ini saja.\n\n'
+          'Jika sakelarnya abu-abu, buka Info aplikasi MoneyTracker lalu pilih '
+          '"Izinkan setelan terbatas".',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Nanti'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Buka pengaturan'),
+          ),
+        ],
+      ),
+    );
+    if (open == true) await openAccessSettings();
+  }
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    child: Column(
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          secondary: const IconBadge(Icons.notifications_outlined),
+          title: const Text('Baca notifikasi'),
+          subtitle: Text(
+            !_status.enabled
+                ? 'Mati'
+                : _status.access
+                ? 'Aktif'
+                : 'Belum diberi akses di Android',
+          ),
+          value: _status.enabled,
+          onChanged: _toggle,
+        ),
+        if (_status.enabled && !_status.access)
+          TextButton(
+            onPressed: openAccessSettings,
+            child: const Text('Buka pengaturan akses'),
+          ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const IconBadge(Icons.apps),
+          title: const Text('Aplikasi yang dibaca'),
+          subtitle: Text('${_status.apps.length} dipilih'),
+          trailing: const Icon(Icons.chevron_right, color: muted),
+          onTap: () async {
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => CaptureAppsScreen(db: widget.db),
+              ),
+            );
+            await _refresh();
+          },
+        ),
+      ],
+    ),
+  );
+}

@@ -1,0 +1,107 @@
+CREATE TABLE wallets (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+  kind TEXT NOT NULL CHECK (kind IN ('cash', 'bank', 'ewallet')),
+  initial_balance INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  archived BOOLEAN NOT NULL DEFAULT FALSE
+) AS Wallet;
+
+CREATE TABLE categories (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+  type TEXT NOT NULL CHECK (type IN ('income', 'expense')),
+  icon TEXT NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  archived BOOLEAN NOT NULL DEFAULT FALSE,
+  UNIQUE (id, type)
+) AS Category;
+
+-- amount is whole Rupiah and always positive; type gives the direction.
+-- updated_at is set by the edit screen.
+CREATE TABLE transactions (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  type TEXT NOT NULL CHECK (type IN ('income', 'expense', 'transfer')),
+  amount INTEGER NOT NULL CHECK (typeof(amount) = 'integer' AND amount BETWEEN 1 AND 999999999999),
+  wallet_id INTEGER NOT NULL REFERENCES wallets (id),
+  to_wallet_id INTEGER REFERENCES wallets (id),
+  category_id INTEGER,
+  date TEXT NOT NULL CHECK (date IS strftime('%Y-%m-%d', date)),
+  note TEXT,
+  created_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s', 'now') AS INTEGER)),
+  updated_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s', 'now') AS INTEGER)),
+  -- the category must exist and have the same type as the transaction
+  FOREIGN KEY (category_id, type) REFERENCES categories (id, type),
+  CHECK (
+    (type = 'transfer' AND to_wallet_id IS NOT NULL AND to_wallet_id <> wallet_id AND category_id IS NULL)
+    OR (type <> 'transfer' AND to_wallet_id IS NULL AND category_id IS NOT NULL)
+  )
+) AS Entry;
+
+CREATE INDEX transactions_date ON transactions (date);
+
+-- From notifications; they touch no balance until the user confirms.
+-- A null type means the direction could not be told. Handled rows are kept
+-- (without their text) so the same notification is not drafted twice.
+CREATE TABLE notification_drafts (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  source_app TEXT NOT NULL,
+  dedup_key TEXT NOT NULL UNIQUE,
+  type TEXT CHECK (type IN ('income', 'expense')),
+  amount INTEGER NOT NULL CHECK (amount BETWEEN 1 AND 999999999999),
+  posted_at INTEGER NOT NULL,
+  raw_text TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rejected'))
+) AS Draft;
+
+-- A CHECK may not use 'now', so future dates are rejected by triggers.
+CREATE TRIGGER transactions_no_future_insert BEFORE INSERT ON transactions
+WHEN NEW.date > date('now', 'localtime')
+BEGIN
+  SELECT RAISE(ABORT, 'future date');
+END;
+
+CREATE TRIGGER transactions_no_future_update BEFORE UPDATE OF date ON transactions
+WHEN NEW.date > date('now', 'localtime')
+BEGIN
+  SELECT RAISE(ABORT, 'future date');
+END;
+
+-- Balances are always computed, never stored.
+walletBalances:
+SELECT w.id, w.name, w.archived,
+  CAST(w.initial_balance
+    + COALESCE((SELECT SUM(CASE WHEN t.type = 'income' THEN t.amount ELSE -t.amount END)
+                FROM transactions t WHERE t.wallet_id = w.id), 0)
+    + COALESCE((SELECT SUM(t.amount) FROM transactions t WHERE t.to_wallet_id = w.id), 0)
+  AS INTEGER) AS balance
+FROM wallets w
+ORDER BY w.sort_order, w.id;
+
+lastWalletId:
+SELECT t.wallet_id FROM transactions t
+JOIN wallets w ON w.id = t.wallet_id AND NOT w.archived
+ORDER BY t.id DESC LIMIT 1;
+
+-- most used first, then the seeded order
+categoriesByUse:
+SELECT c.* FROM categories c
+LEFT JOIN transactions t ON t.category_id = c.id
+WHERE c.type = :type AND NOT c.archived
+GROUP BY c.id
+ORDER BY COUNT(t.id) DESC, c.sort_order, c.id;
+
+-- newest first; a max of -1 means no limit
+entries:
+SELECT t.*, w.name AS wallet_name, tw.name AS to_wallet_name,
+  c.name AS category_name, c.icon AS category_icon
+FROM transactions t
+JOIN wallets w ON w.id = t.wallet_id
+LEFT JOIN wallets tw ON tw.id = t.to_wallet_id
+LEFT JOIN categories c ON c.id = t.category_id
+WHERE t.date BETWEEN :first AND :last
+ORDER BY t.date DESC, t.id DESC
+LIMIT :max;
+
+pendingDrafts:
+SELECT * FROM notification_drafts WHERE status = 'pending' ORDER BY posted_at DESC, id DESC;
