@@ -2,6 +2,7 @@
 
 ## 1.2.0 (2026-12-05)
 
+- Tarik layar ke bawah untuk memuat ulang, termasuk notifikasi yang baru masuk.
 - Split bill: kamu membayar dulu, bagianmu dicatat sebagai pengeluaran, dan teman ditandai saat sudah mengganti.
 - Patungan: kumpulkan uang untuk satu tujuan dan tandai siapa yang sudah setor.
 - Bayar terpisah: satu pengeluaran dari dua sumber uang.

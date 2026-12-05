@@ -1,12 +1,16 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../data/database.dart';
 import 'parser.dart';
 
 const _channel = MethodChannel('money_tracker/capture');
+
+/// Bumped by pull to refresh, so Pengaturan re-reads the status.
+final captureRefresh = ValueNotifier(0);
 
 class CaptureStatus {
   const CaptureStatus({

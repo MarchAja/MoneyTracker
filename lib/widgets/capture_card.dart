@@ -22,12 +22,14 @@ class _CaptureCardState extends State<CaptureCard> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    captureRefresh.addListener(_refresh);
     _refresh();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    captureRefresh.removeListener(_refresh);
     super.dispose();
   }
 

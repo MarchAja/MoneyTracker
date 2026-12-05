@@ -47,25 +47,37 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   var _tab = 0;
 
+  /// Pull to refresh: reads waiting notifications and the reader's status.
+  Future<void> _refresh() async {
+    await importNotifications(widget.db);
+    captureRefresh.value++;
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       // one swiped row at a time
-      child: SlidableAutoCloseBehavior(
-        child: IndexedStack(
-          index: _tab,
-          children: [
-            for (final (i, screen) in [
-              _Dashboard(db: widget.db),
-              HistoryScreen(db: widget.db),
-              SummaryScreen(db: widget.db),
-              SettingsScreen(db: widget.db),
-            ].indexed)
-              Entrance(
-                active: _tab == i,
-                child: _FadeThrough(child: screen),
-              ),
-          ],
+      child: RefreshIndicator(
+        color: accent,
+        backgroundColor: tint,
+        onRefresh: _refresh,
+        child: SlidableAutoCloseBehavior(
+          child: IndexedStack(
+            index: _tab,
+            children: [
+              for (final (i, screen) in [
+                _Dashboard(db: widget.db),
+                HistoryScreen(db: widget.db),
+                SummaryScreen(db: widget.db),
+                SettingsScreen(db: widget.db),
+              ].indexed)
+                Entrance(
+                  active: _tab == i,
+                  child: _FadeThrough(child: screen),
+                ),
+            ],
+          ),
         ),
       ),
     ),

@@ -237,6 +237,17 @@ void main() {
     expect(await spent(), 0);
     expect(await db.pendingDrafts().get(), hasLength(1));
 
+    // pull down: a notification that arrived while the app was open
+    await tap(find.byType(BackButton));
+    queue = [note('d', 'Pembayaran Rp2.000 berhasil')];
+    await tester.fling(
+      find.text('Total pemasukan'),
+      const Offset(0, 500),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(await db.pendingDrafts().get(), hasLength(2));
+
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
     await db.close();
