@@ -8,7 +8,9 @@ import '../theme.dart';
 import '../util/device.dart';
 import '../util/rupiah.dart';
 import '../widgets/entry_row.dart';
+import '../widgets/entry_tile.dart';
 import '../widgets/motion.dart';
+import 'bills_screen.dart';
 import 'drafts_screen.dart';
 import 'history_screen.dart';
 import 'settings_screen.dart';
@@ -143,6 +145,7 @@ class _DashboardState extends State<_Dashboard> {
   late final _totals = widget.db.totals().watchSingle();
   late final _recent = widget.db.entries('0000-01-01', '9999-12-31', 5).watch();
   late final _drafts = widget.db.pendingDrafts().watch();
+  late final _bills = widget.db.billList().watch();
 
   Widget _total(String label, int amount, IconData icon, Color color) => Row(
     children: [
@@ -278,6 +281,34 @@ class _DashboardState extends State<_Dashboard> {
                   ),
                 )
               : const SizedBox(),
+        ),
+        const SizedBox(height: 12),
+        Rise(
+          1,
+          child: AppCard(
+            child: StreamBuilder(
+              stream: _bills,
+              builder: (context, snapshot) {
+                final owed = (snapshot.data ?? [])
+                    .where((b) => b.kind == 'split')
+                    .fold(0, (sum, b) => sum + b.unpaid);
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const IconBadge(Icons.groups_outlined),
+                  title: const Text('Patungan & split bill'),
+                  subtitle: owed == 0
+                      ? null
+                      : Text('Belum dibayar teman: ${formatRupiah(owed)}'),
+                  trailing: const Icon(Icons.chevron_right, color: muted),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => BillsScreen(db: widget.db),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
         ),
         const Rise(1, child: SectionTitle('Terakhir')),
         Rise(

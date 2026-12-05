@@ -63,6 +63,72 @@ void main() {
     }
   });
 
+  test('parser: an amount with no Rp', () {
+    // SeaBank QRIS wording from a real phone (merchant replaced)
+    expect(
+      parseNotification(
+        'Pembayaran QRIS berhasil',
+        'Pembayaran QRIS untuk WARUNG BUDI, Kota sebesar 1.500 telah berhasil.',
+      ),
+      (amount: 1500, type: 'expense'),
+    );
+    for (final text in [
+      'Bayar dapat poin sebesar 100 poin',
+      'Bayar dengan potongan sebesar 50%',
+      'Bayar tagihan senilai 2 bulan',
+    ]) {
+      expect(parseNotification('Bank', text), null, reason: text);
+    }
+  });
+
+  // wording seen in screenshots of real notifications (names replaced)
+  test('parser: BRImo, GoPay, DANA, myBCA', () {
+    final cases = <(String, String, int, String?)>[
+      (
+        'BRImo',
+        'Sobat BRI! Dana Rp1.000.000 masuk ke rekening',
+        1000000,
+        'income',
+      ),
+      (
+        'GoPay',
+        'Top up saldo sebesar Rp2.000.000 via Bank berhasil.',
+        2000000,
+        null,
+      ),
+      (
+        'Kamu dapet GoPay, nih',
+        'budi transfer Rp530.000 ke kamu.',
+        530000,
+        'income',
+      ),
+      (
+        'DANA',
+        'Berhasil top up saldo Rp1.090.000 dari SeaBank.',
+        1090000,
+        null,
+      ),
+      (
+        'Catatan Finansial',
+        'Pemasukan sebesar IDR 36,900,000.00 di kategori Transfer Rekening.',
+        36900000,
+        'income',
+      ),
+      ('DANA', 'Rp150.000 telah diterima dari Budi', 150000, 'income'),
+    ];
+    for (final (title, text, amount, type) in cases) {
+      expect(parseNotification(title, text), (
+        amount: amount,
+        type: type,
+      ), reason: text);
+    }
+    // a price, not a transaction
+    expect(
+      parseNotification('PEPE +2.28%', 'Harga PEPE saat ini: 0,206121 IDR.'),
+      null,
+    );
+  });
+
   test('a version 1 database gains the draft table and keeps data', () async {
     final dir = Directory.systemTemp.createTempSync('mt');
     addTearDown(() => dir.deleteSync(recursive: true));
@@ -71,12 +137,15 @@ void main() {
     await db
         .into(db.wallets)
         .insert(WalletsCompanion.insert(name: 'Lama', kind: 'cash'));
-    await db.customStatement('DROP TABLE notification_drafts');
+    for (final table in ['notification_drafts', 'bill_members', 'bills']) {
+      await db.customStatement('DROP TABLE $table');
+    }
     await db.customStatement('PRAGMA user_version = 1');
     await db.close();
 
     db = AppDatabase(NativeDatabase(file));
     expect(await db.pendingDrafts().get(), isEmpty);
+    expect(await db.billList().get(), isEmpty);
     expect((await db.select(db.wallets).getSingle()).name, 'Lama');
     await db.close();
   });

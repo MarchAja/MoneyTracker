@@ -1,5 +1,16 @@
 # Catatan perubahan
 
+## 1.2.0 (2026-12-05)
+
+- Split bill: kamu membayar dulu, bagianmu dicatat sebagai pengeluaran, dan teman ditandai saat sudah mengganti.
+- Patungan: kumpulkan uang untuk satu tujuan dan tandai siapa yang sudah setor.
+- Bayar terpisah: satu pengeluaran dari dua sumber uang.
+- Backup sekarang menyertakan patungan. Backup baru tidak bisa dipulihkan di versi 1.1.1 ke bawah.
+- Pembayaran QRIS SeaBank, yang menulis nominal tanpa "Rp", sekarang menjadi draf.
+- "Transfer ... ke kamu" (GoPay) dikenali sebagai pemasukan, bukan pengeluaran.
+- "Top up saldo Rp..." (DANA) tidak lagi dibuang.
+- "Pemasukan" dan "Pengeluaran" (myBCA) dikenali arahnya.
+
 ## 1.1.1 (2026-12-05)
 
 - Memperbaiki "Transfer Masuk" SeaBank yang tidak menjadi draf.

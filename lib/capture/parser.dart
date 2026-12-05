@@ -3,8 +3,11 @@
 // per-app rules once real texts that parse wrongly are known.
 library;
 
+// SeaBank's QRIS message writes "sebesar 1.500" with no currency: accepted when
+// the number looks like money (3+ digits or thousands separators).
 final _amount = RegExp(
-  r'(?:\bRp\.?|\bIDR)\s*(\d[\d.,]*)',
+  r'(?:\bRp\.?|\bIDR|\b(?:sebesar|senilai)(?=\s+(?:\d{1,3}(?:[.,]\d{3})+|\d{3,})'
+  r'(?![\d%]|\s*(?:poin|koin))))\s*(\d[\d.,]*)',
   caseSensitive: false,
 );
 final _notATransaction = RegExp(
@@ -12,11 +15,13 @@ final _notATransaction = RegExp(
   caseSensitive: false,
 );
 final _income = RegExp(
-  r'terima|nerima|dana masuk|uang masuk|masuk ke|refund|pengembalian',
+  r'terima|nerima|pemasukan|dana masuk|uang masuk|masuk ke|ke kamu|refund|pengembalian',
   caseSensitive: false,
 );
 final _expense = RegExp(
-  r'bayar|transfer\b.*\bke(pada)?\b|kirim|tarik|pembelian|debit|uang keluar|dana keluar|qris',
+  // "transfer ... ke kamu" is money coming in
+  r'bayar|transfer\b.*\bke(pada)?\b(?! kamu| anda)|kirim|tarik|pembelian|debit|'
+  r'pengeluaran|uang keluar|dana keluar|qris',
   caseSensitive: false,
 );
 final _topUp = RegExp(r'top ?up|isi saldo', caseSensitive: false);
@@ -32,8 +37,9 @@ final _topUp = RegExp(r'top ?up|isi saldo', caseSensitive: false);
       .allMatches(all)
       .where(
         (m) => !RegExp(
-          // "saldo senilai Rp" is the money moved, not a balance
-          r'saldo\W*((?!senilai|sebesar)\w+\W+){0,2}$',
+          // "saldo senilai Rp" and "top up saldo Rp" are the money moved,
+          // not a balance
+          r'(?<!(top ?up|isi) )saldo\W*((?!senilai|sebesar)\w+\W+){0,2}$',
           caseSensitive: false,
         ).hasMatch(all.substring(0, m.start)),
       )

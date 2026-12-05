@@ -10,6 +10,8 @@ APK ada di halaman [Releases](https://github.com/MarchAja/MoneyTracker/releases)
 
 - Catat pengeluaran dan pemasukan. Form muncul sebagai pop up: isi nominal, pilih kategori, simpan.
 - Beranda menampilkan total pemasukan dan total pengeluaran.
+- Split bill dan patungan: bagi tagihan atau kumpulkan uang, lalu tandai siapa yang sudah bayar.
+- Bayar terpisah: satu pengeluaran dari dua sumber uang.
 - Kategori bisa ditambah, diubah, diurutkan, dan diarsipkan.
 - Riwayat per bulan dengan diagram harian dan filter kategori.
 - Ringkasan bulanan dengan diagram donat per kategori.

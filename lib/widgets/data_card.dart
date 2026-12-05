@@ -85,8 +85,9 @@ Future<void> _restore(BuildContext context, AppDatabase db) async {
     final ok = await _confirm(
       context,
       'Pulihkan data?',
-      'Berkas berisi ${backup.categories.length} kategori, dan '
-          '${backup.entries.length} transaksi.\n\n'
+      'Berkas berisi ${backup.categories.length} kategori, '
+          '${backup.entries.length} transaksi, dan '
+          '${backup.bills.length} patungan.\n\n'
           'Semua data di aplikasi saat ini akan diganti.',
       'Ganti data',
     );
@@ -94,7 +95,9 @@ Future<void> _restore(BuildContext context, AppDatabase db) async {
     final previous = await backupJson(db);
     final dir = await getApplicationDocumentsDirectory();
     await File('${dir.path}/sebelum-pulihkan.json').writeAsString(previous);
-    final hadData = (await db.select(db.transactions).get()).isNotEmpty;
+    final hadData =
+        (await db.select(db.transactions).get()).isNotEmpty ||
+        (await db.select(db.bills).get()).isNotEmpty;
     await restoreBackup(db, backup);
     messenger.removeCurrentSnackBar();
     messenger.showSnackBar(

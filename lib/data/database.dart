@@ -31,7 +31,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'money_tracker'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   /// The wallet every new entry belongs to; created on first use.
   Future<int> walletId() => transaction(() async {
@@ -74,6 +74,10 @@ class AppDatabase extends _$AppDatabase {
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.createTable(notificationDrafts);
+      if (from < 3) {
+        await m.createTable(bills);
+        await m.createTable(billMembers);
+      }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );

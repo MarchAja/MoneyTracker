@@ -39,6 +39,25 @@ void main() {
             date: '2026-01-03',
           ),
         );
+    final bill = await source
+        .into(source.bills)
+        .insert(
+          BillsCompanion.insert(
+            kind: 'split',
+            title: 'Makan',
+            amount: 90000,
+            date: '2026-01-04',
+          ),
+        );
+    await source
+        .into(source.billMembers)
+        .insert(
+          BillMembersCompanion.insert(
+            billId: bill,
+            name: 'Budi',
+            amount: 30000,
+          ),
+        );
   });
   tearDown(() async {
     await source.close();
@@ -55,6 +74,16 @@ void main() {
     expect(await data(target), await data(source));
   });
 
+  test('a version 1 file, without bills, still restores', () async {
+    final old = await data(source)
+      ..remove('bills')
+      ..remove('bill_members')
+      ..['format_version'] = 1;
+    await restoreBackup(target, parseBackup(jsonEncode(old)));
+    expect(await target.select(target.transactions).get(), hasLength(2));
+    expect(await target.select(target.bills).get(), isEmpty);
+  });
+
   test('bad files are refused and change nothing', () async {
     final good = await backupJson(source);
     for (final bad in [
@@ -67,7 +96,7 @@ void main() {
     }
     expect(
       () => parseBackup(
-        good.replaceFirst('"format_version":1', '"format_version":2'),
+        good.replaceFirst('"format_version":2', '"format_version":3'),
       ),
       throwsA(
         isA<FormatException>().having(

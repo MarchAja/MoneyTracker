@@ -68,11 +68,21 @@ void main() {
       );
 
       await tester.pumpWidget(MoneyTrackerApp(db: db));
+      await tester.pumpAndSettle();
+      // scroll to the end: the contrast check misreads text cut by the edge
+      await tester.drag(find.byType(ListView).first, const Offset(0, -600));
       await check('Beranda');
       await tap(find.text('+ Catat'));
       await check('Catat');
       await tester.ensureVisible(find.byTooltip('Tutup'));
       await tap(find.byTooltip('Tutup'));
+      await tester.ensureVisible(find.text('Patungan & split bill'));
+      await tap(find.text('Patungan & split bill'));
+      await check('Daftar patungan');
+      await tap(find.text('+ Buat'));
+      await check('Buat patungan');
+      await tap(find.byType(BackButton));
+      await tap(find.byType(BackButton));
       for (final name in ['Riwayat', 'Ringkasan', 'Pengaturan']) {
         await tap(tab(name));
         await check(name);

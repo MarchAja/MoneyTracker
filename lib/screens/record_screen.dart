@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../util/rupiah.dart';
 import '../widgets/entry_tile.dart';
 import '../widgets/motion.dart';
+import 'bills_screen.dart' show AmountField;
 
 const _maxAmount = 999999999999;
 
@@ -85,6 +86,10 @@ class _RecordScreenState extends State<RecordScreen> {
   // shown inside the pop up: a snack bar would be hidden behind it
   String? _error;
   var _saving = false;
+
+  /// Paid from two sources: [first] covers [amount], [second] the rest.
+  // shortcut: two sources at most; make it a list if three are ever needed.
+  ({String first, int amount, String second})? _split;
   // Loaded once per form so the order never jumps while it is open.
   Map<String, List<Category>> _categories = {};
 
@@ -140,6 +145,10 @@ class _RecordScreenState extends State<RecordScreen> {
     if (!(_categories[_type] ?? []).any((c) => c.id == _categoryId)) {
       return _warn('Pilih kategori');
     }
+    final split = _type == 'expense' ? _split : null;
+    if (split != null && split.amount >= _amount) {
+      return _warn('Bagian pertama harus lebih kecil dari total');
+    }
     _saving = true;
     final db = widget.db;
     final old = widget.entry;
@@ -154,19 +163,42 @@ class _RecordScreenState extends State<RecordScreen> {
       (String, Future<void> Function())? undo;
       if (old == null) {
         final draft = widget.draft;
-        final id = await db.transaction(() async {
-          final id = await db
-              .into(db.transactions)
-              .insert(data.copyWith(walletId: Value(await db.walletId())));
+        // two sources become two entries, each noting where the money came from
+        final parts = split == null
+            ? [(_amount, _note)]
+            : [
+                for (final (amount, source) in [
+                  (split.amount, split.first),
+                  (_amount - split.amount, split.second),
+                ])
+                  (
+                    amount,
+                    [if (_note.isNotEmpty) _note, 'via $source'].join(' · '),
+                  ),
+              ];
+        final ids = await db.transaction(() async {
+          final wallet = await db.walletId();
+          final ids = [
+            for (final (amount, note) in parts)
+              await db
+                  .into(db.transactions)
+                  .insert(
+                    data.copyWith(
+                      walletId: Value(wallet),
+                      amount: Value(amount),
+                      note: Value(note.isEmpty ? null : note),
+                    ),
+                  ),
+          ];
           if (draft != null) await closeDraft(db, draft.id, 'accepted');
-          return id;
+          return ids;
         });
         undo = (
           'Tersimpan',
           () => db.transaction(() async {
             await (db.delete(
               db.transactions,
-            )..where((t) => t.id.equals(id))).go();
+            )..where((t) => t.id.isIn(ids))).go();
             // the draft comes back, still waiting
             if (draft != null) {
               await db.update(db.notificationDrafts).replace(draft);
@@ -238,6 +270,57 @@ class _RecordScreenState extends State<RecordScreen> {
       ),
     );
     if (result != null) setState(() => _note = result);
+  }
+
+  Future<void> _editSplit() async {
+    final first = TextEditingController(text: _split?.first);
+    final amount = TextEditingController(text: _split?.amount.toString());
+    final second = TextEditingController(text: _split?.second);
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Bayar terpisah'),
+        scrollable: true,
+        content: Column(
+          children: [
+            TextField(
+              controller: first,
+              decoration: const InputDecoration(
+                labelText: 'Sumber pertama',
+                hintText: 'misal GoPay',
+              ),
+            ),
+            AmountField(controller: amount, label: 'Dibayar sumber pertama'),
+            TextField(
+              controller: second,
+              decoration: const InputDecoration(
+                labelText: 'Sumber kedua (sisanya)',
+                hintText: 'misal Tunai',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Tidak dipisah'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Pakai'),
+          ),
+        ],
+      ),
+    );
+    final value = int.tryParse(amount.text) ?? 0;
+    final a = first.text.trim();
+    final b = second.text.trim();
+    if (result == null || !mounted) return;
+    setState(() {
+      final complete = a.isNotEmpty && b.isNotEmpty && value > 0;
+      _split = result && complete ? (first: a, amount: value, second: b) : null;
+      _error = result && !complete ? 'Isi kedua sumber dan nominalnya' : null;
+    });
   }
 
   @override
@@ -371,6 +454,15 @@ class _RecordScreenState extends State<RecordScreen> {
                       label: Text(_note.isEmpty ? 'Catatan' : 'Catatan ✓'),
                       onPressed: _editNote,
                     ),
+                    if (!_editing && _type == 'expense')
+                      ActionChip(
+                        label: Text(
+                          _split == null
+                              ? 'Bayar terpisah'
+                              : 'Bayar terpisah ✓',
+                        ),
+                        onPressed: _editSplit,
+                      ),
                   ],
                 ),
                 if (_missingAmount || _error != null || _type.isEmpty)

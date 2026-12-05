@@ -54,6 +54,25 @@ CREATE TABLE notification_drafts (
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rejected'))
 ) AS Draft;
 
+-- 'split': you paid, the members owe you their share (amount is the whole bill).
+-- 'pool': members collect money toward amount. Neither counts in the totals;
+-- your own share of a split bill is saved as a normal expense.
+CREATE TABLE bills (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL CHECK (kind IN ('split', 'pool')),
+  title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+  amount INTEGER NOT NULL CHECK (typeof(amount) = 'integer' AND amount BETWEEN 1 AND 999999999999),
+  date TEXT NOT NULL CHECK (date IS strftime('%Y-%m-%d', date))
+) AS Bill;
+
+CREATE TABLE bill_members (
+  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  bill_id INTEGER NOT NULL REFERENCES bills (id) ON DELETE CASCADE,
+  name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+  amount INTEGER NOT NULL CHECK (typeof(amount) = 'integer' AND amount BETWEEN 1 AND 999999999999),
+  paid BOOLEAN NOT NULL DEFAULT FALSE
+) AS Member;
+
 -- A CHECK may not use 'now', so future dates are rejected by triggers.
 CREATE TRIGGER transactions_no_future_insert BEFORE INSERT ON transactions
 WHEN NEW.date > date('now', 'localtime')
@@ -94,3 +113,15 @@ LIMIT :max;
 
 pendingDrafts:
 SELECT * FROM notification_drafts WHERE status = 'pending' ORDER BY posted_at DESC, id DESC;
+
+billList:
+SELECT b.*,
+  CAST(COALESCE(SUM(CASE WHEN m.paid THEN m.amount END), 0) AS INTEGER) AS collected,
+  CAST(COALESCE(SUM(CASE WHEN NOT m.paid THEN m.amount END), 0) AS INTEGER) AS unpaid
+FROM bills b
+LEFT JOIN bill_members m ON m.bill_id = b.id
+GROUP BY b.id
+ORDER BY b.date DESC, b.id DESC;
+
+membersOf:
+SELECT * FROM bill_members WHERE bill_id = :bill ORDER BY id;

@@ -1891,6 +1891,678 @@ class NotificationDraftsCompanion extends UpdateCompanion<Draft> {
   }
 }
 
+class Bills extends Table with TableInfo<Bills, Bill> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  Bills(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL PRIMARY KEY AUTOINCREMENT',
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (kind IN (\'split\', \'pool\'))',
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(trim(title)) > 0)',
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (typeof(amount) = \'integer\' AND amount BETWEEN 1 AND 999999999999)',
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  late final GeneratedColumn<String> date = GeneratedColumn<String>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (date IS strftime(\'%Y-%m-%d\', date))',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, kind, title, amount, date];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bills';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Bill> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Bill map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Bill(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+    );
+  }
+
+  @override
+  Bills createAlias(String alias) {
+    return Bills(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class Bill extends DataClass implements Insertable<Bill> {
+  final int id;
+  final String kind;
+  final String title;
+  final int amount;
+  final String date;
+  const Bill({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.amount,
+    required this.date,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['kind'] = Variable<String>(kind);
+    map['title'] = Variable<String>(title);
+    map['amount'] = Variable<int>(amount);
+    map['date'] = Variable<String>(date);
+    return map;
+  }
+
+  BillsCompanion toCompanion(bool nullToAbsent) {
+    return BillsCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      title: Value(title),
+      amount: Value(amount),
+      date: Value(date),
+    );
+  }
+
+  factory Bill.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Bill(
+      id: serializer.fromJson<int>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      title: serializer.fromJson<String>(json['title']),
+      amount: serializer.fromJson<int>(json['amount']),
+      date: serializer.fromJson<String>(json['date']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kind': serializer.toJson<String>(kind),
+      'title': serializer.toJson<String>(title),
+      'amount': serializer.toJson<int>(amount),
+      'date': serializer.toJson<String>(date),
+    };
+  }
+
+  Bill copyWith({
+    int? id,
+    String? kind,
+    String? title,
+    int? amount,
+    String? date,
+  }) => Bill(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    title: title ?? this.title,
+    amount: amount ?? this.amount,
+    date: date ?? this.date,
+  );
+  Bill copyWithCompanion(BillsCompanion data) {
+    return Bill(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      title: data.title.present ? data.title.value : this.title,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      date: data.date.present ? data.date.value : this.date,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Bill(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, kind, title, amount, date);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Bill &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.title == this.title &&
+          other.amount == this.amount &&
+          other.date == this.date);
+}
+
+class BillsCompanion extends UpdateCompanion<Bill> {
+  final Value<int> id;
+  final Value<String> kind;
+  final Value<String> title;
+  final Value<int> amount;
+  final Value<String> date;
+  const BillsCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.title = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.date = const Value.absent(),
+  });
+  BillsCompanion.insert({
+    this.id = const Value.absent(),
+    required String kind,
+    required String title,
+    required int amount,
+    required String date,
+  }) : kind = Value(kind),
+       title = Value(title),
+       amount = Value(amount),
+       date = Value(date);
+  static Insertable<Bill> custom({
+    Expression<int>? id,
+    Expression<String>? kind,
+    Expression<String>? title,
+    Expression<int>? amount,
+    Expression<String>? date,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (title != null) 'title': title,
+      if (amount != null) 'amount': amount,
+      if (date != null) 'date': date,
+    });
+  }
+
+  BillsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? kind,
+    Value<String>? title,
+    Value<int>? amount,
+    Value<String>? date,
+  }) {
+    return BillsCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      title: title ?? this.title,
+      amount: amount ?? this.amount,
+      date: date ?? this.date,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BillsCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('title: $title, ')
+          ..write('amount: $amount, ')
+          ..write('date: $date')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class BillMembers extends Table with TableInfo<BillMembers, Member> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  BillMembers(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL PRIMARY KEY AUTOINCREMENT',
+  );
+  static const VerificationMeta _billIdMeta = const VerificationMeta('billId');
+  late final GeneratedColumn<int> billId = GeneratedColumn<int>(
+    'bill_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES bills(id)ON DELETE CASCADE',
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(trim(name)) > 0)',
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (typeof(amount) = \'integer\' AND amount BETWEEN 1 AND 999999999999)',
+  );
+  static const VerificationMeta _paidMeta = const VerificationMeta('paid');
+  late final GeneratedColumn<bool> paid = GeneratedColumn<bool>(
+    'paid',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT FALSE',
+    defaultValue: const CustomExpression('FALSE'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, billId, name, amount, paid];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bill_members';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Member> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('bill_id')) {
+      context.handle(
+        _billIdMeta,
+        billId.isAcceptableOrUnknown(data['bill_id']!, _billIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_billIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('paid')) {
+      context.handle(
+        _paidMeta,
+        paid.isAcceptableOrUnknown(data['paid']!, _paidMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Member map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Member(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      billId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bill_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      paid: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}paid'],
+      )!,
+    );
+  }
+
+  @override
+  BillMembers createAlias(String alias) {
+    return BillMembers(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class Member extends DataClass implements Insertable<Member> {
+  final int id;
+  final int billId;
+  final String name;
+  final int amount;
+  final bool paid;
+  const Member({
+    required this.id,
+    required this.billId,
+    required this.name,
+    required this.amount,
+    required this.paid,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['bill_id'] = Variable<int>(billId);
+    map['name'] = Variable<String>(name);
+    map['amount'] = Variable<int>(amount);
+    map['paid'] = Variable<bool>(paid);
+    return map;
+  }
+
+  BillMembersCompanion toCompanion(bool nullToAbsent) {
+    return BillMembersCompanion(
+      id: Value(id),
+      billId: Value(billId),
+      name: Value(name),
+      amount: Value(amount),
+      paid: Value(paid),
+    );
+  }
+
+  factory Member.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Member(
+      id: serializer.fromJson<int>(json['id']),
+      billId: serializer.fromJson<int>(json['bill_id']),
+      name: serializer.fromJson<String>(json['name']),
+      amount: serializer.fromJson<int>(json['amount']),
+      paid: serializer.fromJson<bool>(json['paid']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'bill_id': serializer.toJson<int>(billId),
+      'name': serializer.toJson<String>(name),
+      'amount': serializer.toJson<int>(amount),
+      'paid': serializer.toJson<bool>(paid),
+    };
+  }
+
+  Member copyWith({
+    int? id,
+    int? billId,
+    String? name,
+    int? amount,
+    bool? paid,
+  }) => Member(
+    id: id ?? this.id,
+    billId: billId ?? this.billId,
+    name: name ?? this.name,
+    amount: amount ?? this.amount,
+    paid: paid ?? this.paid,
+  );
+  Member copyWithCompanion(BillMembersCompanion data) {
+    return Member(
+      id: data.id.present ? data.id.value : this.id,
+      billId: data.billId.present ? data.billId.value : this.billId,
+      name: data.name.present ? data.name.value : this.name,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      paid: data.paid.present ? data.paid.value : this.paid,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Member(')
+          ..write('id: $id, ')
+          ..write('billId: $billId, ')
+          ..write('name: $name, ')
+          ..write('amount: $amount, ')
+          ..write('paid: $paid')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, billId, name, amount, paid);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Member &&
+          other.id == this.id &&
+          other.billId == this.billId &&
+          other.name == this.name &&
+          other.amount == this.amount &&
+          other.paid == this.paid);
+}
+
+class BillMembersCompanion extends UpdateCompanion<Member> {
+  final Value<int> id;
+  final Value<int> billId;
+  final Value<String> name;
+  final Value<int> amount;
+  final Value<bool> paid;
+  const BillMembersCompanion({
+    this.id = const Value.absent(),
+    this.billId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.paid = const Value.absent(),
+  });
+  BillMembersCompanion.insert({
+    this.id = const Value.absent(),
+    required int billId,
+    required String name,
+    required int amount,
+    this.paid = const Value.absent(),
+  }) : billId = Value(billId),
+       name = Value(name),
+       amount = Value(amount);
+  static Insertable<Member> custom({
+    Expression<int>? id,
+    Expression<int>? billId,
+    Expression<String>? name,
+    Expression<int>? amount,
+    Expression<bool>? paid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (billId != null) 'bill_id': billId,
+      if (name != null) 'name': name,
+      if (amount != null) 'amount': amount,
+      if (paid != null) 'paid': paid,
+    });
+  }
+
+  BillMembersCompanion copyWith({
+    Value<int>? id,
+    Value<int>? billId,
+    Value<String>? name,
+    Value<int>? amount,
+    Value<bool>? paid,
+  }) {
+    return BillMembersCompanion(
+      id: id ?? this.id,
+      billId: billId ?? this.billId,
+      name: name ?? this.name,
+      amount: amount ?? this.amount,
+      paid: paid ?? this.paid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (billId.present) {
+      map['bill_id'] = Variable<int>(billId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (paid.present) {
+      map['paid'] = Variable<bool>(paid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BillMembersCompanion(')
+          ..write('id: $id, ')
+          ..write('billId: $billId, ')
+          ..write('name: $name, ')
+          ..write('amount: $amount, ')
+          ..write('paid: $paid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1902,6 +2574,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'CREATE INDEX transactions_date ON transactions (date)',
   );
   late final NotificationDrafts notificationDrafts = NotificationDrafts(this);
+  late final Bills bills = Bills(this);
+  late final BillMembers billMembers = BillMembers(this);
   late final Trigger transactionsNoFutureInsert = Trigger(
     'CREATE TRIGGER transactions_no_future_insert BEFORE INSERT ON transactions WHEN NEW.date > date(\'now\', \'localtime\') BEGIN SELECT RAISE (ABORT, \'future date\');END',
     'transactions_no_future_insert',
@@ -1966,6 +2640,32 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ).asyncMap(this.notificationDrafts.mapFromRow);
   }
 
+  Selectable<BillListResult> billList() {
+    return customSelect(
+      'SELECT b.*, CAST(COALESCE(SUM(CASE WHEN m.paid THEN m.amount END), 0) AS INTEGER) AS collected, CAST(COALESCE(SUM(CASE WHEN NOT m.paid THEN m.amount END), 0) AS INTEGER) AS unpaid FROM bills AS b LEFT JOIN bill_members AS m ON m.bill_id = b.id GROUP BY b.id ORDER BY b.date DESC, b.id DESC',
+      variables: [],
+      readsFrom: {this.billMembers, this.bills},
+    ).map(
+      (QueryRow row) => BillListResult(
+        id: row.read<int>('id'),
+        kind: row.read<String>('kind'),
+        title: row.read<String>('title'),
+        amount: row.read<int>('amount'),
+        date: row.read<String>('date'),
+        collected: row.read<int>('collected'),
+        unpaid: row.read<int>('unpaid'),
+      ),
+    );
+  }
+
+  Selectable<Member> membersOf(int bill) {
+    return customSelect(
+      'SELECT * FROM bill_members WHERE bill_id = ?1 ORDER BY id',
+      variables: [Variable<int>(bill)],
+      readsFrom: {this.billMembers},
+    ).asyncMap(this.billMembers.mapFromRow);
+  }
+
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1976,11 +2676,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     transactions,
     transactionsDate,
     notificationDrafts,
+    bills,
+    billMembers,
     transactionsNoFutureInsert,
     transactionsNoFutureUpdate,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'bills',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('bill_members', kind: UpdateKind.delete)],
+    ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'transactions',
@@ -3162,6 +3871,602 @@ typedef $NotificationDraftsProcessedTableManager =
       Draft,
       PrefetchHooks Function()
     >;
+typedef $BillsCreateCompanionBuilder = BillsCompanion Function({
+  Value<int> id,
+  required String kind,
+  required String title,
+  required int amount,
+  required String date,
+});
+typedef $BillsUpdateCompanionBuilder = BillsCompanion Function({
+  Value<int> id,
+  Value<String> kind,
+  Value<String> title,
+  Value<int> amount,
+  Value<String> date,
+});
+
+final class $BillsReferences
+    extends BaseReferences<_$AppDatabase, Bills, Bill> {
+  $BillsReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<BillMembers, List<Member>> _billMembersRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.billMembers,
+    aliasName: 'bills__id__bill_members__bill_id',
+  );
+
+  $BillMembersProcessedTableManager get billMembersRefs {
+    final manager = $BillMembersTableManager(
+      $_db,
+      $_db.billMembers,
+    ).filter((f) => f.billId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_billMembersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $BillsFilterComposer extends Composer<_$AppDatabase, Bills> {
+  $BillsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> billMembersRefs(
+    Expression<bool> Function($BillMembersFilterComposer f) f,
+  ) {
+    final $BillMembersFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.billMembers,
+      getReferencedColumn: (t) => t.billId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $BillMembersFilterComposer(
+            $db: $db,
+            $table: $db.billMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $BillsOrderingComposer extends Composer<_$AppDatabase, Bills> {
+  $BillsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $BillsAnnotationComposer extends Composer<_$AppDatabase, Bills> {
+  $BillsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  Expression<T> billMembersRefs<T extends Object>(
+    Expression<T> Function($BillMembersAnnotationComposer a) f,
+  ) {
+    final $BillMembersAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.billMembers,
+      getReferencedColumn: (t) => t.billId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $BillMembersAnnotationComposer(
+            $db: $db,
+            $table: $db.billMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $BillsTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          Bills,
+          Bill,
+          $BillsFilterComposer,
+          $BillsOrderingComposer,
+          $BillsAnnotationComposer,
+          $BillsCreateCompanionBuilder,
+          $BillsUpdateCompanionBuilder,
+          (Bill, $BillsReferences),
+          Bill,
+          PrefetchHooks Function({bool billMembersRefs})
+        > {
+  $BillsTableManager(_$AppDatabase db, Bills table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $BillsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $BillsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $BillsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<String> date = const Value.absent(),
+              }) => BillsCompanion(
+                id: id,
+                kind: kind,
+                title: title,
+                amount: amount,
+                date: date,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String kind,
+                required String title,
+                required int amount,
+                required String date,
+              }) => BillsCompanion.insert(
+                id: id,
+                kind: kind,
+                title: title,
+                amount: amount,
+                date: date,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<Bills, Bill>(table),
+                  $BillsReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({billMembersRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (billMembersRefs) db.billMembers],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (billMembersRefs)
+                    await $_getPrefetchedDataByColumns<
+                      Bill,
+                      Bills,
+                      Member,
+                      BillMembers
+                    >(
+                      currentTable: table,
+                      referencedTable: $BillsReferences._billMembersRefsTable(
+                        db,
+                      ),
+                      managerFromTypedResult: (p0) =>
+                          $BillsReferences(db, table, p0).billMembersRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'bill_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $BillsProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      Bills,
+      Bill,
+      $BillsFilterComposer,
+      $BillsOrderingComposer,
+      $BillsAnnotationComposer,
+      $BillsCreateCompanionBuilder,
+      $BillsUpdateCompanionBuilder,
+      (Bill, $BillsReferences),
+      Bill,
+      PrefetchHooks Function({bool billMembersRefs})
+    >;
+typedef $BillMembersCreateCompanionBuilder = BillMembersCompanion Function({
+  Value<int> id,
+  required int billId,
+  required String name,
+  required int amount,
+  Value<bool> paid,
+});
+typedef $BillMembersUpdateCompanionBuilder = BillMembersCompanion Function({
+  Value<int> id,
+  Value<int> billId,
+  Value<String> name,
+  Value<int> amount,
+  Value<bool> paid,
+});
+
+final class $BillMembersReferences
+    extends BaseReferences<_$AppDatabase, BillMembers, Member> {
+  $BillMembersReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static Bills _billIdTable(_$AppDatabase db) =>
+      db.bills.createAlias('bill_members__bill_id__bills__id');
+
+  $BillsProcessedTableManager get billId {
+    final $_column = $_itemColumn<int>('bill_id')!;
+
+    final manager = $BillsTableManager(
+      $_db,
+      $_db.bills,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_billIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $BillMembersFilterComposer extends Composer<_$AppDatabase, BillMembers> {
+  $BillMembersFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get paid => $composableBuilder(
+    column: $table.paid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $BillsFilterComposer get billId {
+    final $BillsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.billId,
+      referencedTable: $db.bills,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $BillsFilterComposer(
+            $db: $db,
+            $table: $db.bills,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $BillMembersOrderingComposer
+    extends Composer<_$AppDatabase, BillMembers> {
+  $BillMembersOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get paid => $composableBuilder(
+    column: $table.paid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $BillsOrderingComposer get billId {
+    final $BillsOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.billId,
+      referencedTable: $db.bills,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $BillsOrderingComposer(
+            $db: $db,
+            $table: $db.bills,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $BillMembersAnnotationComposer
+    extends Composer<_$AppDatabase, BillMembers> {
+  $BillMembersAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<bool> get paid =>
+      $composableBuilder(column: $table.paid, builder: (column) => column);
+
+  $BillsAnnotationComposer get billId {
+    final $BillsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.billId,
+      referencedTable: $db.bills,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $BillsAnnotationComposer(
+            $db: $db,
+            $table: $db.bills,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $BillMembersTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          BillMembers,
+          Member,
+          $BillMembersFilterComposer,
+          $BillMembersOrderingComposer,
+          $BillMembersAnnotationComposer,
+          $BillMembersCreateCompanionBuilder,
+          $BillMembersUpdateCompanionBuilder,
+          (Member, $BillMembersReferences),
+          Member,
+          PrefetchHooks Function({bool billId})
+        > {
+  $BillMembersTableManager(_$AppDatabase db, BillMembers table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $BillMembersFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $BillMembersOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $BillMembersAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> billId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<bool> paid = const Value.absent(),
+              }) => BillMembersCompanion(
+                id: id,
+                billId: billId,
+                name: name,
+                amount: amount,
+                paid: paid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int billId,
+                required String name,
+                required int amount,
+                Value<bool> paid = const Value.absent(),
+              }) => BillMembersCompanion.insert(
+                id: id,
+                billId: billId,
+                name: name,
+                amount: amount,
+                paid: paid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<BillMembers, Member>(table),
+                  $BillMembersReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({billId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (billId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.billId,
+                        referencedTable: $BillMembersReferences._billIdTable(
+                          db,
+                        ),
+                        referencedColumn: $BillMembersReferences
+                            ._billIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $BillMembersProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      BillMembers,
+      Member,
+      $BillMembersFilterComposer,
+      $BillMembersOrderingComposer,
+      $BillMembersAnnotationComposer,
+      $BillMembersCreateCompanionBuilder,
+      $BillMembersUpdateCompanionBuilder,
+      (Member, $BillMembersReferences),
+      Member,
+      PrefetchHooks Function({bool billId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3173,6 +4478,9 @@ class $AppDatabaseManager {
       $TransactionsTableManager(_db, _db.transactions);
   $NotificationDraftsTableManager get notificationDrafts =>
       $NotificationDraftsTableManager(_db, _db.notificationDrafts);
+  $BillsTableManager get bills => $BillsTableManager(_db, _db.bills);
+  $BillMembersTableManager get billMembers =>
+      $BillMembersTableManager(_db, _db.billMembers);
 }
 
 class TotalsResult {
@@ -3207,5 +4515,24 @@ class EntriesResult {
     required this.updatedAt,
     this.categoryName,
     this.categoryIcon,
+  });
+}
+
+class BillListResult {
+  final int id;
+  final String kind;
+  final String title;
+  final int amount;
+  final String date;
+  final int collected;
+  final int unpaid;
+  BillListResult({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.amount,
+    required this.date,
+    required this.collected,
+    required this.unpaid,
   });
 }

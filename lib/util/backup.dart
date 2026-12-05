@@ -2,9 +2,10 @@ import 'dart:convert';
 
 import '../data/database.dart';
 
-const _version = 1;
+// 2 added bills and their members; version 1 files still restore
+const _version = 2;
 
-/// Wallets, categories and transactions. Notification drafts stay out.
+/// Everything the user entered. Notification drafts stay out.
 Future<String> backupJson(AppDatabase db) => db.transaction(
   () async => jsonEncode({
     'format_version': _version,
@@ -12,6 +13,8 @@ Future<String> backupJson(AppDatabase db) => db.transaction(
     'wallets': await db.select(db.wallets).get(),
     'categories': await db.select(db.categories).get(),
     'transactions': await db.select(db.transactions).get(),
+    'bills': await db.select(db.bills).get(),
+    'bill_members': await db.select(db.billMembers).get(),
   }),
 );
 
@@ -19,6 +22,8 @@ typedef Backup = ({
   List<Wallet> wallets,
   List<Category> categories,
   List<Entry> entries,
+  List<Bill> bills,
+  List<Member> members,
 });
 
 /// Throws [FormatException] with a message meant for the user.
@@ -40,6 +45,8 @@ Backup parseBackup(String source) {
       wallets: rows('wallets', Wallet.fromJson),
       categories: rows('categories', Category.fromJson),
       entries: rows('transactions', Entry.fromJson),
+      bills: version < 2 ? <Bill>[] : rows('bills', Bill.fromJson),
+      members: version < 2 ? <Member>[] : rows('bill_members', Member.fromJson),
     );
   } on FormatException catch (e) {
     // jsonDecode's own messages are not for users
@@ -53,6 +60,8 @@ Backup parseBackup(String source) {
 /// transaction then leaves the old data untouched.
 Future<void> restoreBackup(AppDatabase db, Backup backup) =>
     db.transaction(() async {
+      await db.delete(db.billMembers).go();
+      await db.delete(db.bills).go();
       await db.delete(db.transactions).go();
       await db.delete(db.categories).go();
       await db.delete(db.wallets).go();
@@ -60,6 +69,8 @@ Future<void> restoreBackup(AppDatabase db, Backup backup) =>
         b.insertAll(db.wallets, backup.wallets);
         b.insertAll(db.categories, backup.categories);
         b.insertAll(db.transactions, backup.entries);
+        b.insertAll(db.bills, backup.bills);
+        b.insertAll(db.billMembers, backup.members);
       });
     });
 
