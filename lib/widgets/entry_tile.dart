@@ -48,6 +48,33 @@ class IconBadge extends StatelessWidget {
   );
 }
 
+/// A value at the end of a row. It shrinks instead of pushing the title off:
+/// large amounts and large system text would otherwise take the whole width.
+class RowAmount extends StatelessWidget {
+  const RowAmount(this.text, {super.key, this.color = ink});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(
+      maxWidth: MediaQuery.sizeOf(context).width * .4,
+    ),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        text,
+        style: TextStyle(
+          color: color,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ),
+  );
+}
+
 class EntryTile extends StatelessWidget {
   const EntryTile(this.entry, {super.key, required this.onTap});
 
@@ -75,19 +102,15 @@ class EntryTile extends StatelessWidget {
             ? entry.walletName
             : '${entry.categoryName} · ${entry.walletName}',
       ),
-      trailing: Text(
+      trailing: RowAmount(
         transfer
             ? formatRupiah(entry.amount)
             : '${income ? '+' : '−'}${formatRupiah(entry.amount)}',
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-          color: transfer
-              ? ink
-              : income
-              ? incomeColor
-              : expenseColor,
-        ),
+        color: transfer
+            ? ink
+            : income
+            ? incomeColor
+            : expenseColor,
       ),
     );
   }

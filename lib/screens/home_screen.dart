@@ -258,14 +258,7 @@ class _DashboardState extends State<_Dashboard> {
                               Icons.account_balance_wallet_outlined,
                         ),
                         title: Text(w.archived ? '${w.name} (arsip)' : w.name),
-                        trailing: Text(
-                          formatRupiah(w.balance),
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: ink,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                        trailing: RowAmount(formatRupiah(w.balance)),
                       ),
                 ],
               );

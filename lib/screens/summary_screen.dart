@@ -46,9 +46,15 @@ class _SummaryScreenState extends State<SummaryScreen> {
     child: Row(
       children: [
         Expanded(child: Text(label)),
-        Text(
-          value,
-          style: TextStyle(color: color, fontWeight: FontWeight.w800),
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              value,
+              style: TextStyle(color: color, fontWeight: FontWeight.w800),
+            ),
+          ),
         ),
       ],
     ),
@@ -199,14 +205,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
                               subtitle: Text(
                                 '${(amount * 100 / expense).round()}%',
                               ),
-                              trailing: Text(
-                                formatRupiah(amount),
-                                style: const TextStyle(
-                                  color: ink,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                              trailing: RowAmount(formatRupiah(amount)),
                             ),
                         ],
                       ),
