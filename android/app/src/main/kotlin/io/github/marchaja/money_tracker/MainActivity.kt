@@ -38,10 +38,13 @@ class MainActivity : FlutterFragmentActivity() {
                             "enabled" to Capture.prefs(this).getBoolean("enabled", false),
                             "access" to hasAccess(),
                             "apps" to Capture.apps(this).toString(),
+                            "last" to Capture.last(this),
                         ),
                     )
                     "setEnabled" -> {
-                        Capture.prefs(this).edit().putBoolean("enabled", call.arguments as Boolean).apply()
+                        val on = call.arguments as Boolean
+                        Capture.prefs(this).edit().putBoolean("enabled", on).apply()
+                        if (!on) Capture.forgetLast(this)
                         result.success(null)
                     }
                     "setApps" -> {

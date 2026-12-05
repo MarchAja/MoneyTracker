@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../capture/capture.dart';
+import '../capture/parser.dart';
 import '../screens/capture_apps_screen.dart';
 import '../theme.dart';
+import '../util/rupiah.dart';
 import 'entry_tile.dart';
 
 /// The "Notifikasi" section of Pengaturan.
@@ -73,6 +75,25 @@ class _CaptureCardState extends State<CaptureCard> with WidgetsBindingObserver {
     if (open == true) await openAccessSettings();
   }
 
+  String _lastRead(BuildContext context) {
+    final last = _status.last;
+    if (last == null) {
+      return 'Belum ada notifikasi yang diterima dari aplikasi pilihan.';
+    }
+    final l10n = MaterialLocalizations.of(context);
+    final parsed = parseNotification(last.title, last.text);
+    final result = parsed == null
+        ? 'tidak dikenali sebagai transaksi'
+        : '${formatRupiah(parsed.amount)}, ${switch (parsed.type) {
+            'income' => 'pemasukan',
+            'expense' => 'pengeluaran',
+            _ => 'arah belum jelas',
+          }}';
+    return '${l10n.formatShortMonthDay(last.time)} '
+        '${l10n.formatTimeOfDay(TimeOfDay.fromDateTime(last.time))}\n'
+        '${last.title}\n${last.text}\nHasil: $result';
+  }
+
   @override
   Widget build(BuildContext context) => AppCard(
     child: Column(
@@ -111,6 +132,12 @@ class _CaptureCardState extends State<CaptureCard> with WidgetsBindingObserver {
             await _refresh();
           },
         ),
+        if (_status.enabled)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Notifikasi terakhir terbaca'),
+            subtitle: Text(_lastRead(context)),
+          ),
       ],
     ),
   );

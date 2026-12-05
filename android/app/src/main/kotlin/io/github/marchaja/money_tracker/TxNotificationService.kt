@@ -25,9 +25,20 @@ object Capture {
     fun pending(context: Context): String =
         queue(context).takeIf { it.exists() }?.readText() ?: "[]"
 
+    // The latest one from a chosen app, so Pengaturan can show why no draft appeared.
+    private fun lastFile(context: Context) = File(context.noBackupFilesDir, "last.json")
+
+    fun last(context: Context): String? = lastFile(context).takeIf { it.exists() }?.readText()
+
+    fun forgetLast(context: Context) {
+        lastFile(context).delete()
+    }
+
     @Synchronized
     fun add(context: Context, item: JSONObject) {
         if (secret.containsMatchIn(item.getString("title") + " " + item.getString("text"))) return
+        lastFile(context).writeText(item.toString())
+        if (item.getString("text").isBlank()) return
         val list = JSONArray(pending(context))
         list.put(item)
         while (list.length() > MAX_QUEUE) list.remove(0)
@@ -56,7 +67,6 @@ class TxNotificationService : NotificationListenerService() {
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
         val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
             ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString() ?: ""
-        if (text.isBlank()) return
         Capture.add(
             this,
             JSONObject()

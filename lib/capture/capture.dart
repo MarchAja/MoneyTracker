@@ -13,6 +13,7 @@ class CaptureStatus {
     this.enabled = false,
     this.access = false,
     this.apps = const {},
+    this.last,
   });
 
   final bool enabled;
@@ -20,14 +21,26 @@ class CaptureStatus {
 
   /// Selected package names. The value is unused; 1.0.0 stored a wallet id there.
   final Map<String, int> apps;
+
+  /// The latest notification received from a selected app.
+  final ({String title, String text, DateTime time})? last;
 }
 
 Future<CaptureStatus> captureStatus() async {
   final map = await _channel.invokeMapMethod<String, Object?>('status');
+  final last = map!['last'] as String?;
+  final item = last == null ? null : jsonDecode(last) as Map<String, dynamic>;
   return CaptureStatus(
-    enabled: map!['enabled'] as bool,
+    enabled: map['enabled'] as bool,
     access: map['access'] as bool,
     apps: Map<String, int>.from(jsonDecode(map['apps'] as String) as Map),
+    last: item == null
+        ? null
+        : (
+            title: item['title'] as String,
+            text: item['text'] as String,
+            time: DateTime.fromMillisecondsSinceEpoch(item['time'] as int),
+          ),
   );
 }
 

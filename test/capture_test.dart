@@ -41,6 +41,28 @@ void main() {
     expect(parse('Halo, ada yang baru'), null);
   });
 
+  // SeaBank's wording from a real phone (names replaced)
+  test('parser: SeaBank', () {
+    expect(
+      parseNotification(
+        'Transfer Masuk',
+        'Kamu menerima transfer saldo senilai Rp10.000 dari BUDI SANTOSO.',
+      ),
+      (amount: 10000, type: 'income'),
+    );
+    for (final (text, amount) in [('Rp10.000', 10000), ('Rp10', 10)]) {
+      expect(
+        parseNotification(
+          'Realtime Transfer',
+          'Kamu baru melakukan transfer senilai $text kepada BUDI SANTOSO '
+              'pada 05 Des 2026 19:46 (WIB). Jika kamu tidak melakukan ini, '
+              'segera hubungi 1500130.',
+        ),
+        (amount: amount, type: 'expense'),
+      );
+    }
+  });
+
   test('a version 1 database gains the draft table and keeps data', () async {
     final dir = Directory.systemTemp.createTempSync('mt');
     addTearDown(() => dir.deleteSync(recursive: true));
@@ -94,6 +116,7 @@ void main() {
               'enabled': true,
               'access': true,
               'apps': jsonEncode({'x.pay': 0}),
+              'last': jsonEncode(note('z', 'Halo saja')),
             };
           case 'pending':
             return jsonEncode(queue);
@@ -115,6 +138,14 @@ void main() {
     expect(queue, isEmpty);
     expect(await db.pendingDrafts().get(), hasLength(2));
     expect(await spent(), 0);
+
+    // Pengaturan shows what was last read and what came of it
+    await tap(find.text('Pengaturan'));
+    expect(
+      find.textContaining('Halo saja\nHasil: tidak dikenali'),
+      findsOneWidget,
+    );
+    await tap(find.text('Beranda'));
 
     await tap(find.text('2 transaksi perlu dikonfirmasi'));
     // unclear direction: nothing is saved until a type is chosen

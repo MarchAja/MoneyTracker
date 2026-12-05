@@ -16,7 +16,7 @@ final _income = RegExp(
   caseSensitive: false,
 );
 final _expense = RegExp(
-  r'bayar|transfer\b.*\bke\b|kirim|tarik|pembelian|debit|uang keluar|dana keluar|qris',
+  r'bayar|transfer\b.*\bke(pada)?\b|kirim|tarik|pembelian|debit|uang keluar|dana keluar|qris',
   caseSensitive: false,
 );
 final _topUp = RegExp(r'top ?up|isi saldo', caseSensitive: false);
@@ -32,7 +32,8 @@ final _topUp = RegExp(r'top ?up|isi saldo', caseSensitive: false);
       .allMatches(all)
       .where(
         (m) => !RegExp(
-          r'saldo\W*(\w+\W+){0,2}$',
+          // "saldo senilai Rp" is the money moved, not a balance
+          r'saldo\W*((?!senilai|sebesar)\w+\W+){0,2}$',
           caseSensitive: false,
         ).hasMatch(all.substring(0, m.start)),
       )

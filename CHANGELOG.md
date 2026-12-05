@@ -1,5 +1,11 @@
 # Catatan perubahan
 
+## 1.1.1 (2026-12-05)
+
+- Memperbaiki "Transfer Masuk" SeaBank yang tidak menjadi draf.
+- Transfer "kepada" seseorang dikenali sebagai pengeluaran.
+- Pengaturan menampilkan notifikasi terakhir yang terbaca beserta hasilnya (disimpan di HP saja, dihapus saat pembaca dimatikan).
+
 ## 1.1.0 (2026-12-05)
 
 - Catat dan Ubah tampil sebagai pop up dengan pilihan kategori berbentuk dropdown, lalu Simpan.
